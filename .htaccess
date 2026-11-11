@@ -1,0 +1,8 @@
+# Pin this account to CloudLinux alt-php 8.3 (matches Select PHP Version).
+# If the site shows PHP 8.0, this handler was missing and LiteSpeed used system PHP.
+<IfModule mime_module>
+  AddHandler application/x-httpd-alt-php83 .php .php8 .phtml
+</IfModule>
+<IfModule lsapi_module>
+  AddHandler application/x-httpd-alt-php83 .php .php8 .phtml
+</IfModule>
