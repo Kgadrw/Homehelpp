@@ -28,20 +28,20 @@ img{max-width:100%;height:auto;display:block;box-shadow:none}
 }
 main,.site-content,.page-hero,.section,.main,.cr-hero,.cr-section,.dark-band,.cta-wrap,.doc-wrap{position:relative;z-index:1}
 
-/* Buttons — flat liquid glass, no shadow */
+/* Buttons — simple solid style */
 .btn-find-worker,.btn-primary,.btn-ghost,.cr-btn,.worker-btn,.cta-btn-primary,.cta-btn-ghost,.empty-state a,.job-card-cta,.cr-job-cta{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  border:none;border-radius:999px;color:#fff;font-weight:700;cursor:pointer;text-decoration:none;
-  background:rgba(255,255,255,.14);backdrop-filter:var(--glass-blur-sm);-webkit-backdrop-filter:var(--glass-blur-sm);
-  box-shadow:none;transition:background .25s,transform .25s;
+  border:1px solid transparent;border-radius:8px;color:#fff;font-weight:600;cursor:pointer;text-decoration:none;
+  background:#2E5FC2;box-shadow:none;transition:background .2s;
 }
 .btn-find-worker{padding:11px 22px;font-size:.88rem}
 .btn-primary,.cr-btn-primary{padding:13px 22px;font-size:.9rem}
-.btn-ghost,.cr-btn-ghost,.cta-btn-ghost{padding:12px 22px;font-size:.9rem;background:rgba(255,255,255,.08)}
-.btn-find-worker:hover,.btn-primary:hover,.btn-ghost:hover,.cr-btn:hover,.worker-btn:hover,
-.cta-btn-primary:hover,.cta-btn-ghost:hover{background:rgba(255,255,255,.22);transform:none;box-shadow:none}
+.btn-ghost,.cr-btn-ghost,.cta-btn-ghost{padding:12px 22px;font-size:.9rem;background:transparent;border-color:rgba(255,255,255,.4)}
+.btn-find-worker:hover,.btn-primary:hover,.cr-btn:hover,.worker-btn:hover,
+.cta-btn-primary:hover{background:#1F4AA8;box-shadow:none}
+.btn-ghost:hover,.cta-btn-ghost:hover{background:rgba(255,255,255,.1);box-shadow:none}
 .btn-find-worker svg,.btn-primary i,.btn-primary svg,.btn-ghost i,.btn-ghost svg{width:15px;height:15px;flex-shrink:0}
-.cta-btn-primary{padding:13px 22px;background:rgba(255,255,255,.18)}
+.cta-btn-primary{padding:13px 22px;background:#2E5FC2}
 .worker-btn{width:100%;padding:11px 16px;font-size:.88rem}
 
 /* Page chrome */
