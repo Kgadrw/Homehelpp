@@ -7,30 +7,51 @@ requireRole('provider');
 $user_id   = $_SESSION['user_id'];
 $user_name = $_SESSION['user_name'];
 
+// ── FILTER ────────────────────────────────────────────────────
+$filter = $_GET['status'] ?? 'all';
+$allowed_filters = ['all','pending','under_review','approved','rejected','cancelled'];
+if (!in_array($filter, $allowed_filters)) $filter = 'all';
+
+// ── COUNT PER STATUS ──────────────────────────────────────────
+$count_stmt = $conn->prepare("SELECT status, COUNT(*) as cnt FROM job_applications WHERE provider_id = ? GROUP BY status");
+$count_stmt->bind_param('i', $user_id);
+$count_stmt->execute();
+$counts_raw = $count_stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$counts = ['all' => 0];
+foreach ($counts_raw as $row) {
+    $counts[$row['status']] = (int)$row['cnt'];
+    $counts['all'] += (int)$row['cnt'];
+}
+
 // ── FETCH APPLICATIONS ────────────────────────────────────────
+$where  = "WHERE ja.provider_id = ?";
+$params = [$user_id];
+$types  = 'i';
+if ($filter !== 'all') { $where .= " AND ja.status = ?"; $params[] = $filter; $types .= 's'; }
+
 $stmt = $conn->prepare("
     SELECT ja.*, s.name AS service_name, s.icon AS service_icon,
            u.name AS agent_name
     FROM job_applications ja
     JOIN services s ON ja.service_id = s.id
     LEFT JOIN users u ON ja.agent_id = u.id
-    WHERE ja.provider_id = ?
+    $where
     ORDER BY ja.created_at DESC
 ");
-$stmt->bind_param('i', $user_id);
+$stmt->bind_param($types, ...$params);
 $stmt->execute();
 $applications = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $flash = flashGet();
 $notif_count = unreadNotifCount();
 
-// Status => [label, css class, Lucide icon, message]
+// [label, css class, lucide icon]
 $status_config = [
-    'pending'      => ['Pending',      'sp-pending',      'clock',        'Your application is waiting to be reviewed.'],
-    'under_review' => ['Under Review', 'sp-review',       'search',       'Our team is currently reviewing your application.'],
-    'approved'     => ['Approved',     'sp-approved',     'circle-check', 'Congratulations! Your application has been approved.'],
-    'rejected'     => ['Rejected',     'sp-rejected',     'circle-x',     'Unfortunately your application was not approved this time.'],
-    'cancelled'    => ['Cancelled',    'sp-cancelled',    'ban',          'This application was cancelled.'],
+    'pending'      => ['Pending',      's-pending',      'clock'],
+    'under_review' => ['Under Review', 's-under_review', 'search'],
+    'approved'     => ['Approved',     's-approved',     'check-circle-2'],
+    'rejected'     => ['Rejected',     's-rejected',     'x-circle'],
+    'cancelled'    => ['Cancelled',    's-cancelled',    'ban'],
 ];
 
 // Map a service name to a Lucide icon
@@ -58,104 +79,36 @@ $topbar_action_icon  = 'plus';
 ?>
 <?php include '../includes/dash-head.php'; ?>
 <style>
-.page-intro{margin-bottom:20px}
-.page-intro h1{font-size:1.5rem;font-weight:800;color:var(--navy);letter-spacing:-.02em;margin-bottom:4px}
-.page-intro p{font-size:.9rem;color:var(--muted)}
-.sp-cancelled{background:rgba(255,255,255,.1);color:rgba(255,255,255,.55)}
-.status-pill{gap:5px}
-.status-pill i{width:13px;height:13px}
-
-.apps-list{display:flex;flex-direction:column;gap:14px}
-.app-card:hover{box-shadow:var(--shadow)}
-.app-card-header{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid var(--line)}
-.app-service{display:flex;align-items:center;gap:12px}
-.app-icon{width:42px;height:42px;border-radius:10px;background:var(--navy-soft);color:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.app-icon i{width:20px;height:20px}
-.app-service-name{font-weight:700;font-size:.97rem;color:var(--navy)}
-.app-ref{font-size:.76rem;color:var(--muted);margin-top:2px}
-
-.progress-tracker{padding:16px 20px;display:flex;align-items:flex-start;overflow-x:auto;border-bottom:1px solid var(--line)}
-.progress-item{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
-.progress-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;border:2px solid var(--line);background:var(--white);color:var(--soft)}
-.progress-dot i{width:14px;height:14px;stroke-width:3}
-.progress-dot.done{background:rgba(255,255,255,.22);border-color:transparent;color:#fff}
-.progress-dot.current{background:var(--navy-light);border-color:var(--navy-light);color:#fff}
-.progress-lbl{font-size:.68rem;color:var(--soft);margin-top:4px;white-space:nowrap}
-.progress-lbl.done{color:var(--navy);font-weight:600}
-.progress-lbl.current{color:var(--navy-light);font-weight:700}
-.progress-line{width:50px;height:2px;background:var(--line);flex-shrink:0;margin-top:14px}
-.progress-line.done{background:rgba(165,216,255,.65)}
-
-.app-card-body{padding:16px 20px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;border-bottom:1px solid var(--line)}
-.detail-item{display:flex;flex-direction:column;gap:3px}
-.detail-label{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
-.detail-label i{width:12px;height:12px}
-.detail-value{font-size:.88rem;font-weight:600;color:var(--text)}
-
-.app-card-footer{padding:12px 20px;background:var(--bg);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
-.agent-note{display:flex;align-items:center;gap:6px;font-size:.82rem;color:#374151;font-style:italic;max-width:480px}
-.agent-note i{width:14px;height:14px;flex-shrink:0}
-.status-msg{font-size:.8rem;font-weight:600;font-style:normal}
-.status-msg.success{color:var(--success)}
-.status-msg.warn{color:var(--warning)}
-.status-msg.danger{color:var(--danger)}
-.footer-actions{display:flex;gap:10px;align-items:center;flex-shrink:0}
-.btn-view-details{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);background:rgba(255,255,255,.18);color:#fff;font-size:.78rem;font-weight:700;border:none;cursor:pointer;font-family:var(--font)}
-.btn-view-details:hover{background:var(--navy-mid)}
-.btn-view-details i{width:14px;height:14px}
-.apply-again{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;color:var(--navy-light)}
-.apply-again i{width:14px;height:14px}
-
-.empty-state{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:56px 20px}
-.empty-state i{width:40px;height:40px}
-.btn-apply{display:inline-flex;align-items:center;gap:7px;padding:11px 20px;border-radius:var(--radius-sm);background:rgba(255,255,255,.18);color:#fff;font-size:.88rem;font-weight:700}
-.btn-apply:hover{background:var(--navy-mid)}
-.btn-apply i{width:16px;height:16px;margin:0;color:#fff}
-
-/* Modal */
-.modal-overlay{display:none;position:fixed;inset:0;background:rgba(10,18,40,.55);z-index:600;align-items:center;justify-content:center;padding:20px}
-.modal-overlay.open{display:flex}
-.modal-box{background:var(--white);border-radius:var(--radius);max-width:560px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.2);overflow:hidden;max-height:90vh;display:flex;flex-direction:column}
-.modal-head{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 100%);padding:20px 22px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
-.modal-head-left{display:flex;align-items:center;gap:14px}
-.modal-service-icon{width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;justify-content:center}
-.modal-service-icon i{width:22px;height:22px}
-.modal-service-name{font-size:1.05rem;font-weight:800;color:#fff;letter-spacing:-.01em}
-.modal-app-ref{font-size:.76rem;color:rgba(255,255,255,.65);margin-top:2px}
-.modal-close{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.15);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.modal-close:hover{background:rgba(255,255,255,.25)}
-.modal-close i{width:16px;height:16px}
-.modal-body{padding:20px 22px;overflow-y:auto;flex:1}
-.modal-status-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+/* Modal-only styles (list UI uses shared bk-* from dash.css) */
+.modal-box{background:var(--surface);border-radius:18px;max-width:560px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,.22);overflow:hidden;max-height:90vh;display:flex;flex-direction:column;color:var(--text)}
+.modal-head{background:var(--surface);padding:18px 20px 12px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-bottom:.5px solid var(--line)}
+.modal-head-left{display:flex;align-items:center;gap:14px;min-width:0}
+.modal-service-icon{width:42px;height:42px;border-radius:11px;background:linear-gradient(180deg,#5ac8fa,#007aff);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.modal-service-icon i,.modal-service-icon svg.lucide{width:20px;height:20px;stroke:#fff;color:#fff}
+.modal-service-name{font-size:1.02rem;font-weight:800;color:var(--text);letter-spacing:-.02em}
+.modal-app-ref{font-size:.75rem;color:var(--muted);margin-top:2px}
+.modal-close{width:34px;height:34px;border-radius:50%;background:rgba(118,118,128,.12);border:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.modal-close:hover{background:rgba(118,118,128,.2);color:var(--text)}
+.modal-close i,.modal-close svg.lucide{width:16px;height:16px}
+.modal-body{padding:18px 20px;overflow-y:auto;flex:1;background:var(--bg)}
+.modal-status-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:.5px solid var(--line)}
 .modal-status-label{font-size:.78rem;font-weight:600;color:var(--muted)}
 .modal-section{margin-bottom:18px}
-.modal-section-title{display:flex;align-items:center;gap:6px;font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.modal-section-title i{width:13px;height:13px}
+.modal-section-title{display:flex;align-items:center;gap:6px;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;padding-bottom:6px;border-bottom:.5px solid var(--line)}
+.modal-section-title i,.modal-section-title svg.lucide{width:13px;height:13px}
 .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .modal-field{display:flex;flex-direction:column;gap:3px}
-.modal-field-label{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.05em}
-.modal-field-label i{width:12px;height:12px}
+.modal-field-label{display:inline-flex;align-items:center;gap:5px;font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.modal-field-label i,.modal-field-label svg.lucide{width:12px;height:12px}
 .modal-field-value{font-size:.88rem;font-weight:600;color:var(--text)}
-.modal-text-block{font-size:.86rem;color:#374151;line-height:1.65;background:var(--bg);border-radius:var(--radius-sm);padding:12px 14px;white-space:pre-line}
-.modal-agent-note{background:var(--navy-soft);border-radius:var(--radius-sm);padding:12px 14px;font-size:.85rem;color:var(--navy);font-style:italic}
-.modal-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;flex-shrink:0}
-
-@media(max-width:768px){
-  .app-card-body{grid-template-columns:1fr 1fr}
-  .app-card-header{flex-direction:column;align-items:flex-start}
-}
-@media(max-width:480px){
-  .app-card-body,.modal-grid{grid-template-columns:1fr}
-}
+.modal-text-block{font-size:.86rem;color:var(--text);line-height:1.65;background:var(--surface);border-radius:12px;padding:12px 14px;white-space:pre-line;box-shadow:inset 0 0 0 .5px var(--line)}
+.modal-agent-note{background:var(--surface);border-radius:12px;padding:12px 14px;font-size:.85rem;color:#c93400;font-style:italic;box-shadow:inset 0 0 0 .5px var(--line)}
+.modal-foot{padding:12px 20px;border-top:.5px solid var(--line);display:flex;justify-content:flex-end;flex-shrink:0;background:var(--surface)}
+@media(max-width:480px){.modal-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <?php include '../includes/dash-sidebar.php'; ?>
-
-<div class="page-intro">
-  <h1>My Applications</h1>
-  <p>Track all your job applications and their current status.</p>
-</div>
 
 <?php if($flash): ?>
   <div class="flash flash-<?= $flash['type']==='success' ? 'success' : 'error' ?>">
@@ -164,122 +117,111 @@ $topbar_action_icon  = 'plus';
   </div>
 <?php endif; ?>
 
-<?php if(empty($applications)): ?>
-  <div class="empty-state">
-    <i data-lucide="folder-open"></i>
-    <h4>No applications yet</h4>
-    <p>You haven't applied for any jobs yet. Get started and find your first opportunity!</p>
-    <a href="<?= BASE_URL ?>/apply" class="btn-apply">Apply for a Job <i data-lucide="arrow-right"></i></a>
+<div class="bk-page">
+  <header class="bk-hero">
+    <h1 class="bk-title">Applications</h1>
+  </header>
+
+  <div class="filter-bar bk-filters">
+    <div class="filter-tabs">
+      <?php
+      $tabs = ['all'=>'All','pending'=>'Pending','under_review'=>'Under Review','approved'=>'Approved','rejected'=>'Rejected','cancelled'=>'Cancelled'];
+      foreach ($tabs as $k => $lbl):
+        $cnt = $counts[$k] ?? 0;
+        if ($k !== 'all' && $cnt === 0) continue;
+      ?>
+        <a href="?status=<?= $k ?>" class="filter-tab <?= $filter===$k ? 'active':'' ?>">
+          <?= $lbl ?> <span class="filter-count"><?= $cnt ?></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
   </div>
-<?php else: ?>
-  <div class="apps-list">
-    <?php foreach($applications as $ap):
-      $sc = $status_config[$ap['status']] ?? $status_config['pending'];
-      $steps = ['pending','under_review','approved'];
-      $rejected = in_array($ap['status'], ['rejected','cancelled']);
-    ?>
-      <div class="card app-card">
 
-        <!-- HEADER -->
-        <div class="app-card-header">
-          <div class="app-service">
-            <div class="app-icon"><i data-lucide="<?= svc_icon($ap['service_name']) ?>"></i></div>
-            <div>
-              <div class="app-service-name"><?= e($ap['service_name']) ?></div>
-              <div class="app-ref">Application #<?= $ap['id'] ?> · Submitted <?= date('d M Y', strtotime($ap['created_at'])) ?></div>
-            </div>
-          </div>
-          <span class="status-pill <?= $sc[1] ?>"><i data-lucide="<?= $sc[2] ?>"></i> <?= $sc[0] ?></span>
-        </div>
+  <section class="bk-list" aria-label="Applications table">
+    <header class="bk-list-head">
+      <h2>Applications</h2>
+      <span><?= count($applications) ?> shown<?= $filter !== 'all' ? ' · ' . e(str_replace('_', ' ', $filter)) : '' ?></span>
+    </header>
 
-        <!-- PROGRESS TRACKER -->
-        <?php if(!$rejected): ?>
-          <div class="progress-tracker">
-            <?php
-            $track = ['pending'=>'Submitted','under_review'=>'Reviewing','approved'=>'Approved'];
-            $keys  = array_keys($track);
-            $cur   = array_search($ap['status'], $keys);
-            $total = count($keys);
-            foreach($track as $sk => $slabel):
-              $idx = array_search($sk, $keys);
-              $is_done    = $cur !== false && $idx < $cur;
-              $is_current = $ap['status'] === $sk;
-            ?>
-              <div class="progress-item">
-                <div class="progress-dot <?= $is_done?'done':($is_current?'current':'') ?>">
-                  <?php if($is_done): ?><i data-lucide="check"></i><?php else: ?><?= ($idx+1) ?><?php endif; ?>
-                </div>
-                <div class="progress-lbl <?= $is_done?'done':($is_current?'current':'') ?>"><?= $slabel ?></div>
-              </div>
-              <?php if($idx < $total-1): ?>
-                <div class="progress-line <?= $is_done?'done':'' ?>"></div>
-              <?php endif; ?>
-            <?php endforeach; ?>
-          </div>
+    <?php if(empty($applications)): ?>
+      <div class="bk-empty">
+        <i data-lucide="folder-open"></i>
+        <h4>No applications</h4>
+        <p><?= $filter !== 'all' ? 'Nothing matches this filter.' : "You haven't applied for any jobs yet." ?></p>
+        <?php if($filter === 'all'): ?>
+          <p style="margin-top:14px"><a href="<?= BASE_URL ?>/apply" class="btn btn-navy">Apply for a Job <i data-lucide="arrow-right"></i></a></p>
         <?php endif; ?>
-
-        <!-- DETAILS -->
-        <div class="app-card-body">
-          <div class="detail-item">
-            <span class="detail-label"><i data-lucide="map-pin"></i> Location</span>
-            <span class="detail-value"><?= e($ap['location']) ?>, <?= e($ap['district']??'') ?></span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label"><i data-lucide="clock"></i> Availability</span>
-            <span class="detail-value"><?= e($ap['availability']?:'—') ?></span>
-          </div>
-          <div class="detail-item">
-            <span class="detail-label"><i data-lucide="user"></i> Assigned Agent</span>
-            <span class="detail-value"><?= $ap['agent_name'] ? e($ap['agent_name']) : 'Pending' ?></span>
-          </div>
-        </div>
-
-        <!-- FOOTER -->
-        <div class="app-card-footer">
-          <div class="agent-note">
-            <?php if($ap['agent_notes']): ?>
-              <i data-lucide="message-square"></i> <span>Agent: <?= e($ap['agent_notes']) ?></span>
-            <?php else: ?>
-              <span class="status-msg <?= $ap['status']==='approved'?'success':($ap['status']==='rejected'?'danger':'warn') ?>">
-                <?= $sc[3] ?>
-              </span>
-            <?php endif; ?>
-          </div>
-          <div class="footer-actions">
-            <?php
-            $modal_data = json_encode([
-              'id'           => $ap['id'],
-              'service_name' => $ap['service_name'],
-              'service_icon' => svc_icon($ap['service_name']),
-              'status'       => $ap['status'],
-              'status_label' => $sc[0],
-              'status_icon'  => $sc[2],
-              'status_class' => $sc[1],
-              'location'     => $ap['location'],
-              'district'     => $ap['district'] ?? '',
-              'availability' => $ap['availability'] ?? '—',
-              'experience'   => $ap['experience'] ?? '—',
-              'bio'          => $ap['bio'] ?? '',
-              'languages'    => $ap['languages'] ?? '—',
-              'expected_pay' => $ap['expected_pay'] ?? '—',
-              'agent_name'   => $ap['agent_name'] ?? 'Pending',
-              'agent_notes'  => $ap['agent_notes'] ?? '',
-              'created_at'   => date('d M Y', strtotime($ap['created_at'])),
-            ], JSON_HEX_QUOT | JSON_HEX_TAG);
-            ?>
-            <button type="button" class="btn-view-details" onclick="openModal(<?= htmlspecialchars($modal_data, ENT_QUOTES) ?>)">
-              <i data-lucide="eye"></i> View Details
-            </button>
-            <?php if($ap['status']==='rejected'): ?>
-              <a href="<?= BASE_URL ?>/apply" class="apply-again">Apply Again <i data-lucide="arrow-right"></i></a>
-            <?php endif; ?>
-          </div>
-        </div>
-
       </div>
-    <?php endforeach; ?>
-  </div>
-<?php endif; ?>
+    <?php else: ?>
+      <div class="bk-table-wrap">
+        <table class="bk-table">
+          <thead>
+            <tr>
+              <th class="bk-col-service">Service</th>
+              <th class="bk-col-place">Location</th>
+              <th class="bk-col-date">Date</th>
+              <th class="bk-col-status">Status</th>
+              <th class="bk-col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach($applications as $ap):
+              $sc = $status_config[$ap['status']] ?? $status_config['pending'];
+              $created_ts = strtotime($ap['created_at']);
+              $day_key = date('Y-m-d', $created_ts);
+              if ($day_key === date('Y-m-d')) $date_label = date('H:i', $created_ts);
+              elseif ($day_key === date('Y-m-d', strtotime('-1 day'))) $date_label = 'Yesterday';
+              elseif (date('Y', $created_ts) === date('Y')) $date_label = date('j M', $created_ts);
+              else $date_label = date('j M Y', $created_ts);
+              $place = trim(($ap['location'] ?? '') . (!empty($ap['district']) ? ', ' . $ap['district'] : ''));
+              if ($place === '') $place = '—';
+              $modal_data = json_encode([
+                'id'           => $ap['id'],
+                'service_name' => $ap['service_name'],
+                'service_icon' => svc_icon($ap['service_name']),
+                'status'       => $ap['status'],
+                'status_label' => $sc[0],
+                'status_icon'  => $sc[2],
+                'status_class' => $sc[1],
+                'location'     => $ap['location'],
+                'district'     => $ap['district'] ?? '',
+                'availability' => $ap['availability'] ?? '—',
+                'experience'   => $ap['experience'] ?? '—',
+                'bio'          => $ap['bio'] ?? '',
+                'languages'    => $ap['languages'] ?? '—',
+                'expected_pay' => $ap['expected_pay'] ?? '—',
+                'agent_name'   => $ap['agent_name'] ?? 'Pending',
+                'agent_notes'  => $ap['agent_notes'] ?? '',
+                'created_at'   => date('d M Y', $created_ts),
+              ], JSON_HEX_QUOT | JSON_HEX_TAG);
+            ?>
+              <tr class="bk-tr<?= $ap['status'] === 'pending' ? ' is-unread' : '' ?>">
+                <td class="bk-col-service">
+                  <button type="button" class="bk-cell-link" onclick="openModal(<?= htmlspecialchars($modal_data, ENT_QUOTES) ?>)">
+                    <span class="bk-svc"><?= e($ap['service_name']) ?></span>
+                  </button>
+                </td>
+                <td class="bk-col-place"><span class="bk-place"><?= e($place) ?></span></td>
+                <td class="bk-col-date"><time datetime="<?= e(date('c', $created_ts)) ?>"><?= e($date_label) ?></time></td>
+                <td class="bk-col-status">
+                  <span class="bk-status-chip <?= e($sc[1]) ?>"><?= e($sc[0]) ?></span>
+                </td>
+                <td class="bk-col-actions">
+                  <div class="bk-actions">
+                    <button type="button" class="bk-icon-btn view" title="View" onclick="openModal(<?= htmlspecialchars($modal_data, ENT_QUOTES) ?>)"><i data-lucide="eye"></i></button>
+                    <?php if($ap['status']==='rejected'): ?>
+                      <a class="bk-icon-btn ok" href="<?= BASE_URL ?>/apply" title="Apply again"><i data-lucide="refresh-cw"></i></a>
+                    <?php endif; ?>
+                  </div>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
+</div>
 
 <!-- APPLICATION DETAILS MODAL -->
 <div class="modal-overlay" id="detailModal" onclick="handleOverlayClick(event)">
@@ -295,12 +237,10 @@ $topbar_action_icon  = 'plus';
       <button type="button" class="modal-close" onclick="closeModal()" aria-label="Close"><i data-lucide="x"></i></button>
     </div>
     <div class="modal-body">
-      <!-- STATUS -->
       <div class="modal-status-row">
         <span class="modal-status-label">Current Status</span>
-        <span class="status-pill" id="mStatusPill"></span>
+        <span class="bk-status-chip" id="mStatusPill"></span>
       </div>
-      <!-- DETAILS -->
       <div class="modal-section">
         <div class="modal-section-title"><i data-lucide="clipboard-list"></i> Application Details</div>
         <div class="modal-grid">
@@ -334,17 +274,14 @@ $topbar_action_icon  = 'plus';
           </div>
         </div>
       </div>
-      <!-- EXPERIENCE -->
       <div class="modal-section">
         <div class="modal-section-title"><i data-lucide="briefcase"></i> Work Experience</div>
         <div class="modal-text-block" id="mExperience">—</div>
       </div>
-      <!-- BIO -->
       <div class="modal-section" id="mBioSection">
         <div class="modal-section-title"><i data-lucide="user-round"></i> About Me</div>
         <div class="modal-text-block" id="mBio">—</div>
       </div>
-      <!-- AGENT NOTE -->
       <div class="modal-section" id="mNoteSection" style="display:none">
         <div class="modal-section-title"><i data-lucide="message-square"></i> Agent Note</div>
         <div class="modal-agent-note" id="mNote"></div>
@@ -369,27 +306,22 @@ function openModal(data){
   document.getElementById('mAgent').textContent      = data.agent_name;
   document.getElementById('mDate').textContent       = data.created_at;
   document.getElementById('mExperience').textContent = data.experience;
-  // Bio
   if(data.bio){
     document.getElementById('mBio').textContent = data.bio;
     document.getElementById('mBioSection').style.display = 'block';
   } else {
     document.getElementById('mBioSection').style.display = 'none';
   }
-  // Agent note
   if(data.agent_notes){
     document.getElementById('mNote').textContent = data.agent_notes;
     document.getElementById('mNoteSection').style.display = 'block';
   } else {
     document.getElementById('mNoteSection').style.display = 'none';
   }
-  // Status pill
   var pill = document.getElementById('mStatusPill');
-  pill.className = 'status-pill ' + data.status_class;
-  pill.innerHTML = '<i data-lucide="' + data.status_icon + '"></i> ';
-  pill.appendChild(document.createTextNode(data.status_label));
+  pill.className = 'bk-status-chip ' + (data.status_class || 's-pending');
+  pill.textContent = data.status_label || 'Pending';
   if(window.lucide) lucide.createIcons();
-  // Show modal
   document.getElementById('detailModal').classList.add('open');
   document.body.style.overflow = 'hidden';
 }

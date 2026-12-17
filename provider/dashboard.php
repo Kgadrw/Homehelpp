@@ -33,6 +33,13 @@ $latest_app = $latest->get_result()->fetch_assoc();
 
 $flash = flashGet();
 $notif_count = unreadNotifCount();
+$stmt = $conn->prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 8");
+$stmt->bind_param('i', $user_id);
+$stmt->execute();
+$notifications = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$mark = $conn->prepare("UPDATE notifications SET is_read = 1 WHERE user_id = ?");
+$mark->bind_param('i', $user_id);
+$mark->execute();
 
 // Map a service name to a Lucide icon
 if (!function_exists('svc_icon')) {
@@ -49,10 +56,11 @@ if (!function_exists('svc_icon')) {
 }
 
 $sc_map = [
-    'pending'      => ['sp-pending',  'clock'],
-    'under_review' => ['sp-review',   'search'],
-    'approved'     => ['sp-approved', 'circle-check'],
-    'rejected'     => ['sp-rejected', 'circle-x'],
+    'pending'      => ['s-pending',      'Pending'],
+    'under_review' => ['s-under_review', 'Under Review'],
+    'approved'     => ['s-approved',     'Approved'],
+    'rejected'     => ['s-rejected',     'Rejected'],
+    'cancelled'    => ['s-cancelled',    'Cancelled'],
 ];
 
 // ── SHELL VARS ────────────────────────────────────────────────
@@ -77,9 +85,8 @@ $badge_pending = (int)$stats['pending'];
 .latest-icon i{width:20px;height:20px}
 .latest-service{font-weight:700;font-size:.95rem;color:var(--navy)}
 .latest-date{font-size:.76rem;color:var(--muted);margin-top:2px}
-.latest-header .status-pill{margin-left:auto}
-.status-pill i{width:13px;height:13px}
-.latest-body{padding:16px 18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.latest-header .bk-status-chip{margin-left:auto}
+.latest-body{padding:16px 18px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 .dl{font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
 .dv{font-size:.88rem;font-weight:600;color:var(--text);margin-top:3px}
 @media(max-width:768px){
@@ -98,14 +105,9 @@ $badge_pending = (int)$stats['pending'];
   </div>
 <?php endif; ?>
 
-<!-- WELCOME -->
-<div class="welcome-banner">
-  <div>
-    <h2>Welcome back, <?= e(explode(' ',$user_name)[0]) ?></h2>
-    <p>Ready to find your next opportunity? — <?= date('l, d F Y') ?></p>
-  </div>
-  <a href="<?= BASE_URL ?>/apply" class="welcome-btn"><i data-lucide="file-plus"></i> Apply for a Job</a>
-</div>
+<header class="bk-hero">
+  <h1 class="bk-title">Home</h1>
+</header>
 
 <!-- STATS -->
 <div class="stats-grid cols-3">
@@ -137,12 +139,11 @@ $badge_pending = (int)$stats['pending'];
         <div class="latest-service"><?= e($latest_app['service_name']) ?></div>
         <div class="latest-date">Submitted <?= date('d M Y', strtotime($latest_app['created_at'])) ?></div>
       </div>
-      <span class="status-pill <?= $sc[0] ?>"><i data-lucide="<?= $sc[1] ?>"></i> <?= ucfirst(str_replace('_',' ',$latest_app['status'])) ?></span>
+      <span class="bk-status-chip <?= e($sc[0]) ?>"><?= e($sc[1]) ?></span>
     </div>
     <div class="latest-body">
       <div><div class="dl">Location</div><div class="dv"><?= e($latest_app['location']) ?></div></div>
       <div><div class="dl">Availability</div><div class="dv"><?= e($latest_app['availability']?:'—') ?></div></div>
-      <div><div class="dl">Application #</div><div class="dv"><?= $latest_app['id'] ?></div></div>
     </div>
   </div>
 <?php endif; ?>
@@ -165,5 +166,10 @@ $badge_pending = (int)$stats['pending'];
     </div>
   </a>
 </div>
+
+<?php
+  $nt_empty_copy = 'Updates about your applications will show up here.';
+  include '../includes/dash-notifications.php';
+?>
 
 <?php include '../includes/dash-end.php'; ?>

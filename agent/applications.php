@@ -191,92 +191,115 @@ include '../includes/dash-head.php';
   </div>
 <?php endif; ?>
 
-<div class="page-head">
-  <div>
-    <h1>Job Applications</h1>
-    <p>Review applicants assigned to you and share your decision.</p>
-  </div>
-</div>
+<div class="bk-page">
+  <header class="bk-hero">
+    <h1 class="bk-title">Applications</h1>
+  </header>
 
-<div class="filter-bar">
-  <div class="filter-tabs">
-    <?php
-    $tabs = ['all'=>'All','pending'=>'Pending','under_review'=>'Under Review','approved'=>'Approved','rejected'=>'Rejected'];
-    foreach($tabs as $k=>$lbl):
-      $cnt=$counts[$k]??0;
-      if($k!=='all'&&$cnt===0) continue;
-    ?>
-      <a href="?status=<?= $k ?><?= $search?'&search='.urlencode($search):'' ?>"
-         class="filter-tab <?= $filter===$k?'active':'' ?>">
-        <?= $lbl ?> <span class="filter-count"><?= $cnt ?></span>
-      </a>
-    <?php endforeach; ?>
+  <div class="filter-bar bk-filters">
+    <div class="filter-tabs">
+      <?php
+      $tabs = ['all'=>'All','pending'=>'Pending','under_review'=>'Under Review','approved'=>'Approved','rejected'=>'Rejected'];
+      foreach($tabs as $k=>$lbl):
+        $cnt=$counts[$k]??0;
+        if($k!=='all'&&$cnt===0) continue;
+      ?>
+        <a href="?status=<?= $k ?><?= $search?'&search='.urlencode($search):'' ?>"
+           class="filter-tab <?= $filter===$k?'active':'' ?>">
+          <?= $lbl ?> <span class="filter-count"><?= $cnt ?></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+    <form method="GET" class="search-wrap">
+      <i data-lucide="search"></i>
+      <?php if($filter!=='all'): ?><input type="hidden" name="status" value="<?= e($filter) ?>"/><?php endif; ?>
+      <input type="text" name="search" placeholder="Search" value="<?= e($search) ?>" autocomplete="off"/>
+    </form>
   </div>
-  <form method="GET" class="search-wrap">
-    <i data-lucide="search"></i>
-    <?php if($filter!=='all'): ?><input type="hidden" name="status" value="<?= e($filter) ?>"/><?php endif; ?>
-    <input type="text" name="search" placeholder="Search name, service..." value="<?= e($search) ?>" autocomplete="off"/>
-  </form>
-</div>
 
-<div class="card">
-  <div class="table-wrap">
-    <table class="data-table" style="min-width:860px">
-      <thead>
-        <tr><th>#</th><th>Applicant</th><th>Service</th><th>Location</th><th>Availability</th><th>Status</th><th>Applied</th><th>Actions</th></tr>
-      </thead>
-      <tbody>
-        <?php if(empty($applications)): ?>
-          <tr><td colspan="8" class="empty-row"><i data-lucide="file-text"></i> No applications assigned yet.</td></tr>
-        <?php else: ?>
-          <?php foreach($applications as $ap):
-            $sc=$status_config[$ap['status']]??['Unknown','s-pending','help-circle'];
-            $modal_data=json_encode([
-              'id'=>$ap['id'],'service_name'=>$ap['service_name'],'service_icon'=>$ap['service_icon']?:'',
-              'status'=>$ap['status'],'status_label'=>$sc[0],'status_icon'=>$sc[2],'status_class'=>$sc[1],
-              'provider_name'=>$ap['provider_name'],'provider_phone'=>$ap['provider_phone']??'',
-              'provider_email'=>$ap['provider_email']??'',
-              'location'=>$ap['location']??'—','district'=>$ap['district']??'—',
-              'availability'=>$ap['availability']??'—','expected_pay'=>$ap['expected_pay']??'—',
-              'languages'=>$ap['languages']??'—','experience'=>$ap['experience']??'—',
-              'bio'=>$ap['bio']??'','agent_notes'=>$ap['agent_notes']??'',
-              'created_at'=>date('d M Y',strtotime($ap['created_at'])),
-            ],JSON_HEX_QUOT|JSON_HEX_TAG);
-          ?>
+  <section class="bk-list" aria-label="Applications table">
+    <header class="bk-list-head">
+      <h2>Assigned</h2>
+      <span><?= count($applications) ?> shown</span>
+    </header>
+
+    <?php if(empty($applications)): ?>
+      <div class="bk-empty">
+        <i data-lucide="file-x"></i>
+        <h4>No applications</h4>
+        <p>Nothing assigned<?= $search ? ' matching “' . e($search) . '”' : ' yet' ?>.</p>
+      </div>
+    <?php else: ?>
+      <div class="bk-table-wrap">
+        <table class="bk-table">
+          <thead>
             <tr>
-              <td class="id-cell">#<?= $ap['id'] ?></td>
-              <td>
-                <div class="cell-user">
-                  <div class="cell-av"><?= e(strtoupper(substr($ap['provider_name'],0,1))) ?></div>
-                  <div>
-                    <div class="cell-name"><?= e($ap['provider_name']) ?></div>
-                    <div class="cell-sub"><?= e($ap['provider_phone']??$ap['provider_email']??'') ?></div>
-                  </div>
-                </div>
-              </td>
-              <td><span class="meta-inline" style="font-size:.8rem"><?php if($ap['service_icon']): ?><?= e($ap['service_icon']) ?><?php else: ?><i data-lucide="briefcase"></i><?php endif; ?> <?= e($ap['service_name']) ?></span></td>
-              <td class="muted-cell" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= e($ap['location']?:'—') ?></td>
-              <td class="muted-cell"><?= e($ap['availability']?:'—') ?></td>
-              <td><span class="status-pill <?= $sc[1] ?>"><i data-lucide="<?= $sc[2] ?>"></i> <?= $sc[0] ?></span></td>
-              <td class="date-cell"><?= date('d M Y',strtotime($ap['created_at'])) ?></td>
-              <td>
-                <div class="actions-cell">
-                  <button class="act-btn act-view" onclick="openDetailModal(<?= htmlspecialchars($modal_data,ENT_QUOTES) ?>)"><i data-lucide="eye"></i> View</button>
-                  <?php if(in_array($ap['status'],['pending','under_review'])): ?>
-                    <button class="act-btn act-approve" title="Approve" onclick="openActionModal('approve',<?= $ap['id'] ?>,'Approve Application #<?= $ap['id'] ?>','Optional note for the applicant.')"><i data-lucide="check-circle-2"></i></button>
-                    <button class="act-btn act-reject"  title="Reject"  onclick="openActionModal('reject', <?= $ap['id'] ?>,'Reject Application #<?= $ap['id'] ?>','Please provide a reason.')"><i data-lucide="x-circle"></i></button>
-                  <?php endif; ?>
-                  <?php if($ap['status']==='pending'): ?>
-                    <button class="act-btn act-review" title="Mark Under Review" onclick="quickAction('under_review',<?= $ap['id'] ?>)"><i data-lucide="search"></i></button>
-                  <?php endif; ?>
-                </div>
-              </td>
+              <th class="bk-col-client">Applicant</th>
+              <th class="bk-col-service">Service</th>
+              <th class="bk-col-place">Location</th>
+              <th class="bk-col-date">Date</th>
+              <th class="bk-col-status">Status</th>
+              <th class="bk-col-actions"></th>
             </tr>
-          <?php endforeach; ?>
-        <?php endif; ?>
-      </tbody>
-    </table>
-  </div>
+          </thead>
+          <tbody>
+            <?php foreach($applications as $ap):
+              $sc=$status_config[$ap['status']]??['Unknown','s-pending','help-circle'];
+              $created_ts=strtotime($ap['created_at']);
+              $day_key=date('Y-m-d',$created_ts);
+              if ($day_key===date('Y-m-d')) $date_label=date('H:i',$created_ts);
+              elseif ($day_key===date('Y-m-d',strtotime('-1 day'))) $date_label='Yesterday';
+              elseif (date('Y',$created_ts)===date('Y')) $date_label=date('j M',$created_ts);
+              else $date_label=date('j M Y',$created_ts);
+              $initials=strtoupper(substr(trim($ap['provider_name']),0,1));
+              $name_parts=preg_split('/\s+/',trim($ap['provider_name']));
+              if (count($name_parts)>1) {
+                $initials=strtoupper(substr($name_parts[0],0,1).substr(end($name_parts),0,1));
+              }
+              $modal_data=json_encode([
+                'id'=>$ap['id'],'service_name'=>$ap['service_name'],'service_icon'=>$ap['service_icon']?:'',
+                'status'=>$ap['status'],'status_label'=>$sc[0],'status_icon'=>$sc[2],'status_class'=>$sc[1],
+                'provider_name'=>$ap['provider_name'],'provider_phone'=>$ap['provider_phone']??'',
+                'provider_email'=>$ap['provider_email']??'',
+                'location'=>$ap['location']??'—','district'=>$ap['district']??'—',
+                'availability'=>$ap['availability']??'—','expected_pay'=>$ap['expected_pay']??'—',
+                'languages'=>$ap['languages']??'—','experience'=>$ap['experience']??'—',
+                'bio'=>$ap['bio']??'','agent_notes'=>$ap['agent_notes']??'',
+                'created_at'=>date('d M Y',$created_ts),
+              ],JSON_HEX_QUOT|JSON_HEX_TAG);
+            ?>
+              <tr class="bk-tr<?= $ap['status']==='pending' ? ' is-unread' : '' ?>">
+                <td class="bk-col-client">
+                  <button type="button" class="bk-cell-link bk-client" onclick="openDetailModal(<?= htmlspecialchars($modal_data,ENT_QUOTES) ?>)">
+                    <span class="bk-av"><?= e($initials) ?></span>
+                    <span class="bk-client-text">
+                      <strong><?= e($ap['provider_name']) ?></strong>
+                      <?php if (!empty($ap['provider_phone'])): ?><span><?= e($ap['provider_phone']) ?></span><?php endif; ?>
+                    </span>
+                  </button>
+                </td>
+                <td class="bk-col-service"><span class="bk-svc"><?= e($ap['service_name']) ?></span></td>
+                <td class="bk-col-place"><span class="bk-place"><?= e($ap['location'] ?: '—') ?></span></td>
+                <td class="bk-col-date"><time datetime="<?= e(date('c',$created_ts)) ?>"><?= e($date_label) ?></time></td>
+                <td class="bk-col-status">
+                  <span class="bk-status-chip <?= e($sc[1]) ?>"><?= e($sc[0]) ?></span>
+                </td>
+                <td class="bk-col-actions">
+                  <div class="bk-actions">
+                    <button type="button" class="bk-icon-btn view" title="View" onclick="openDetailModal(<?= htmlspecialchars($modal_data,ENT_QUOTES) ?>)"><i data-lucide="eye"></i></button>
+                    <?php if(in_array($ap['status'],['pending','under_review'],true)): ?>
+                      <button type="button" class="bk-icon-btn ok" title="Approve" onclick="openActionModal('approve',<?= (int)$ap['id'] ?>,'Approve Application #<?= (int)$ap['id'] ?>','Optional note for the applicant.')"><i data-lucide="check"></i></button>
+                      <button type="button" class="bk-icon-btn no" title="Reject" onclick="openActionModal('reject',<?= (int)$ap['id'] ?>,'Reject Application #<?= (int)$ap['id'] ?>','Please provide a reason.')"><i data-lucide="x"></i></button>
+                    <?php endif; ?>
+                  </div>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
 </div>
 
 <script>

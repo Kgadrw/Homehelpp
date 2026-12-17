@@ -24,8 +24,7 @@ require_once(__DIR__ . '/config/config.php');
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"Service","name":"Home Cleaning Kigali","provider":{"@type":"LocalBusiness","name":"Home Help Rwanda","url":"https://homehelp.rw","telephone":"+250790533144","address":{"@type":"PostalAddress","addressLocality":"Kigali","addressCountry":"RW"}},"areaServed":"Kigali, Rwanda","description":"Professional home cleaning services in Kigali including deep cleaning, apartment cleaning, move-in/out cleaning and Airbnb cleaning.","serviceType":"Home Cleaning","url":"https://homehelp.rw/home-cleaning"}
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/public.css">
 </head>

@@ -3,3 +3,10 @@
 .env.*
 !.env.example
 config/secrets.php
+node_modules/
+package-lock.json
+
+# Local / temp diagnostics
+php-check-hh.php
+database/*.log
+_ensure_preview_logins.php

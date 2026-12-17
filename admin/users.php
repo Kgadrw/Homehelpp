@@ -65,12 +65,6 @@ $allowed_statuses= ['all','active','blocked'];
 if (!in_array($filter_role,   $allowed_roles))    $filter_role   = 'all';
 if (!in_array($filter_status, $allowed_statuses)) $filter_status = 'all';
 
-// ── COUNTS ────────────────────────────────────────────────────
-$role_counts = [];
-$rc = $conn->query("SELECT role, COUNT(*) as cnt FROM users GROUP BY role");
-foreach ($rc->fetch_all(MYSQLI_ASSOC) as $r) $role_counts[$r['role']] = $r['cnt'];
-$role_counts['all'] = array_sum($role_counts);
-
 // ── FETCH USERS ───────────────────────────────────────────────
 $where  = "WHERE 1=1";
 $params = []; $types = '';
@@ -142,148 +136,126 @@ include '../includes/dash-head.php';
   </div>
 <?php endif; ?>
 
-<div class="page-head">
-  <div>
-    <h1>Users</h1>
-    <p>Manage accounts, roles and access across the platform.</p>
+<div class="bk-page">
+  <header class="bk-hero">
+    <h1 class="bk-title">Users</h1>
+  </header>
+
+  <div class="filter-bar bk-filters">
+    <div class="filter-left">
+      <select class="filter-select" onchange="applyFilter('role', this.value)">
+        <option value="all"      <?= $filter_role==='all'      ? 'selected':'' ?>>All Roles</option>
+        <option value="client"   <?= $filter_role==='client'   ? 'selected':'' ?>>Clients</option>
+        <option value="provider" <?= $filter_role==='provider' ? 'selected':'' ?>>Job Seekers</option>
+        <option value="agent"    <?= $filter_role==='agent'    ? 'selected':'' ?>>Team</option>
+        <option value="admin"    <?= $filter_role==='admin'    ? 'selected':'' ?>>Admins</option>
+      </select>
+      <select class="filter-select" onchange="applyFilter('status', this.value)">
+        <option value="all"     <?= $filter_status==='all'     ? 'selected':'' ?>>All Status</option>
+        <option value="active"  <?= $filter_status==='active'  ? 'selected':'' ?>>Active</option>
+        <option value="blocked" <?= $filter_status==='blocked' ? 'selected':'' ?>>Blocked</option>
+      </select>
+    </div>
+    <form method="GET" class="search-wrap">
+      <i data-lucide="search"></i>
+      <input type="hidden" name="role"   value="<?= e($filter_role) ?>"/>
+      <input type="hidden" name="status" value="<?= e($filter_status) ?>"/>
+      <input type="text" name="search" placeholder="Search" value="<?= e($search) ?>" autocomplete="off"/>
+    </form>
   </div>
-</div>
 
-<!-- ROLE FILTER CARDS -->
-<div class="stats-grid cols-5">
-  <?php
-  $role_tabs = [
-    'all'      => ['All Users',   'users'],
-    'client'   => ['Clients',     'home'],
-    'provider' => ['Job Seekers', 'briefcase'],
-    'agent'    => ['Team',        'user-cog'],
-    'admin'    => ['Admins',      'shield'],
-  ];
-  foreach($role_tabs as $key => [$label, $icon]):
-    $cnt = $role_counts[$key] ?? 0;
-    $active = $filter_role === $key;
-  ?>
-    <a href="?role=<?= $key ?>&status=<?= e($filter_status) ?><?= $search ? '&search='.urlencode($search) : '' ?>"
-       class="stat-card <?= $active ? 'active-filter' : '' ?>">
-      <div class="stat-num"><?= $cnt ?></div>
-      <div class="stat-label" style="display:flex;align-items:center;gap:6px"><i data-lucide="<?= $icon ?>"></i> <?= $label ?></div>
-    </a>
-  <?php endforeach; ?>
-</div>
+  <section class="bk-list" aria-label="Users table">
+    <header class="bk-list-head">
+      <h2>Accounts</h2>
+      <span><?= count($users) ?> shown</span>
+    </header>
 
-<!-- FILTER BAR -->
-<div class="filter-bar">
-  <div class="filter-left">
-    <select class="filter-select" onchange="applyFilter('role', this.value)">
-      <option value="all"      <?= $filter_role==='all'      ? 'selected':'' ?>>All Roles</option>
-      <option value="client"   <?= $filter_role==='client'   ? 'selected':'' ?>>Clients</option>
-      <option value="provider" <?= $filter_role==='provider' ? 'selected':'' ?>>Job Seekers</option>
-      <option value="agent"    <?= $filter_role==='agent'    ? 'selected':'' ?>>Team</option>
-      <option value="admin"    <?= $filter_role==='admin'    ? 'selected':'' ?>>Admins</option>
-    </select>
-    <select class="filter-select" onchange="applyFilter('status', this.value)">
-      <option value="all"     <?= $filter_status==='all'     ? 'selected':'' ?>>All Status</option>
-      <option value="active"  <?= $filter_status==='active'  ? 'selected':'' ?>>Active</option>
-      <option value="blocked" <?= $filter_status==='blocked' ? 'selected':'' ?>>Blocked</option>
-    </select>
-  </div>
-  <form method="GET" class="search-wrap">
-    <i data-lucide="search"></i>
-    <input type="hidden" name="role"   value="<?= e($filter_role) ?>"/>
-    <input type="hidden" name="status" value="<?= e($filter_status) ?>"/>
-    <input type="text" name="search" placeholder="Search name, email..."
-      value="<?= e($search) ?>" autocomplete="off"/>
-  </form>
-</div>
-
-<!-- TABLE -->
-<div class="card">
-  <div class="table-wrap">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>User</th>
-          <th>Phone</th>
-          <th>Role</th>
-          <th>Bookings</th>
-          <th>Status</th>
-          <th>Joined</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php if(empty($users)): ?>
-          <tr><td colspan="8" class="empty-row"><i data-lucide="users"></i> No users found.</td></tr>
-        <?php else: ?>
-          <?php foreach($users as $u):
-            $is_me = ($u['id'] == $admin_id);
-          ?>
+    <?php if(empty($users)): ?>
+      <div class="bk-empty">
+        <i data-lucide="users"></i>
+        <h4>No users</h4>
+        <p>Nothing matches<?= $search ? ' “' . e($search) . '”' : ' this filter' ?>.</p>
+      </div>
+    <?php else: ?>
+      <div class="bk-table-wrap">
+        <table class="bk-table bk-table-users">
+          <thead>
             <tr>
-              <td class="id-cell"><?= $u['id'] ?></td>
-              <td>
-                <div class="cell-user">
-                  <div class="cell-av av-<?= e($u['role']) ?>"><?= e(strtoupper(substr($u['name'],0,1))) ?></div>
-                  <div>
-                    <div class="cell-name">
-                      <?= e($u['name']) ?>
-                      <?php if($is_me): ?><span class="you-badge">You</span><?php endif; ?>
-                    </div>
-                    <div class="cell-sub"><?= e($u['email']) ?></div>
+              <th class="bk-col-client">User</th>
+              <th class="bk-col-service">Role</th>
+              <th class="bk-col-place">Phone</th>
+              <th class="bk-col-date">Joined</th>
+              <th class="bk-col-status">Status</th>
+              <th class="bk-col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php foreach($users as $u):
+              $is_me = ((int)$u['id'] === (int)$admin_id);
+              $created_ts = strtotime($u['created_at']);
+              $day_key = date('Y-m-d', $created_ts);
+              if ($day_key === date('Y-m-d')) $date_label = date('H:i', $created_ts);
+              elseif ($day_key === date('Y-m-d', strtotime('-1 day'))) $date_label = 'Yesterday';
+              elseif (date('Y', $created_ts) === date('Y')) $date_label = date('j M', $created_ts);
+              else $date_label = date('j M Y', $created_ts);
+              $initials = strtoupper(substr(trim($u['name']), 0, 1));
+              $name_parts = preg_split('/\s+/', trim($u['name']));
+              if (count($name_parts) > 1) {
+                $initials = strtoupper(substr($name_parts[0], 0, 1) . substr(end($name_parts), 0, 1));
+              }
+              $status_class = $u['status']==='active' ? 's-approved' : 's-rejected';
+              $status_label = $u['status']==='active' ? 'Active' : 'Blocked';
+            ?>
+              <tr class="bk-tr<?= $u['status']==='blocked' ? ' is-unread' : '' ?>">
+                <td class="bk-col-client">
+                  <div class="bk-client">
+                    <span class="bk-av av-<?= e($u['role']) ?>"><?= e($initials) ?></span>
+                    <span class="bk-client-text">
+                      <strong><?= e($u['name']) ?><?php if($is_me): ?> <span class="you-badge">You</span><?php endif; ?></strong>
+                      <span><?= e($u['email']) ?></span>
+                    </span>
                   </div>
-                </div>
-              </td>
-              <td class="muted-cell"><?= e($u['phone'] ?? '—') ?></td>
-              <td>
-                <?php if($is_me): ?>
-                  <span class="role-badge rb-<?= e($u['role']) ?>"><?= roleLabel($u['role']) ?></span>
-                <?php else: ?>
-                  <div class="inline-assign">
-                    <select class="mini-select" id="roleSelect<?= $u['id'] ?>">
+                </td>
+                <td class="bk-col-service">
+                  <?php if($is_me): ?>
+                    <span class="role-badge rb-<?= e($u['role']) ?>"><?= roleLabel($u['role']) ?></span>
+                  <?php else: ?>
+                    <select class="mini-select" id="roleSelect<?= (int)$u['id'] ?>" onchange="changeRole(<?= (int)$u['id'] ?>)">
                       <?php foreach(['client','provider','agent','admin'] as $r): ?>
                         <option value="<?= $r ?>" <?= $u['role']===$r ? 'selected':'' ?>><?= roleLabel($r) ?></option>
                       <?php endforeach; ?>
                     </select>
-                    <button class="btn-mini" title="Apply role" onclick="changeRole(<?= $u['id'] ?>)"><i data-lucide="check"></i></button>
-                  </div>
-                <?php endif; ?>
-              </td>
-              <td class="num-strong text-navy"><?= $booking_counts[$u['id']] ?? 0 ?></td>
-              <td>
-                <span class="status-pill <?= $u['status']==='active' ? 's-approved' : 's-rejected' ?>">
-                  <i data-lucide="<?= $u['status']==='active' ? 'check-circle-2' : 'ban' ?>"></i>
-                  <?= $u['status']==='active' ? 'Active' : 'Blocked' ?>
-                </span>
-              </td>
-              <td class="date-cell"><?= date('d M Y', strtotime($u['created_at'])) ?></td>
-              <td>
-                <?php if($is_me): ?>
-                  <span class="muted-cell">Your account</span>
-                <?php else: ?>
-                  <div class="actions-cell">
-                    <?php if($u['status']==='active'): ?>
-                      <button class="act-btn act-block" onclick="quickAction('block',  <?= $u['id'] ?>)"><i data-lucide="ban"></i> Block</button>
-                    <?php else: ?>
-                      <button class="act-btn act-unblock" onclick="quickAction('unblock',<?= $u['id'] ?>)"><i data-lucide="check-circle-2"></i> Unblock</button>
-                    <?php endif; ?>
-                    <?php if($u['role'] !== 'admin'): ?>
-                      <button class="act-btn act-delete" title="Delete user" onclick="askDelete(<?= $u['id'] ?>, '<?= e(addslashes($u['name'])) ?>')"><i data-lucide="trash-2"></i></button>
-                    <?php endif; ?>
-                  </div>
-                <?php endif; ?>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        <?php endif; ?>
-      </tbody>
-    </table>
-  </div>
+                  <?php endif; ?>
+                </td>
+                <td class="bk-col-place"><span class="bk-place"><?= e($u['phone'] ?? '—') ?></span></td>
+                <td class="bk-col-date"><time datetime="<?= e(date('c', $created_ts)) ?>"><?= e($date_label) ?></time></td>
+                <td class="bk-col-status">
+                  <span class="bk-status-chip <?= e($status_class) ?>"><?= e($status_label) ?></span>
+                </td>
+                <td class="bk-col-actions">
+                  <?php if($is_me): ?>
+                    <span class="bk-place">—</span>
+                  <?php else: ?>
+                    <div class="bk-actions">
+                      <?php if($u['status']==='active'): ?>
+                        <button type="button" class="bk-icon-btn no" title="Block" onclick="quickAction('block',<?= (int)$u['id'] ?>)"><i data-lucide="ban"></i></button>
+                      <?php else: ?>
+                        <button type="button" class="bk-icon-btn ok" title="Unblock" onclick="quickAction('unblock',<?= (int)$u['id'] ?>)"><i data-lucide="check"></i></button>
+                      <?php endif; ?>
+                      <?php if($u['role'] !== 'admin'): ?>
+                        <button type="button" class="bk-icon-btn no" title="Delete" onclick="askDelete(<?= (int)$u['id'] ?>, '<?= e(addslashes($u['name'])) ?>')"><i data-lucide="trash-2"></i></button>
+                      <?php endif; ?>
+                    </div>
+                  <?php endif; ?>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
 </div>
-
-<p class="table-note">
-  Showing <?= count($users) ?> user<?= count($users)!==1?'s':'' ?>
-  <?= $search ? 'matching "'.e($search).'"' : '' ?>
-</p>
 
 <script>
 function applyFilter(key, val){

@@ -60,6 +60,13 @@ $recent_apps = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $flash = flashGet();
 $notif_count = unreadNotifCount();
+$stmt = $conn->prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 8");
+$stmt->bind_param('i', $user_id);
+$stmt->execute();
+$notifications = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$mark = $conn->prepare("UPDATE notifications SET is_read = 1 WHERE user_id = ?");
+$mark->bind_param('i', $user_id);
+$mark->execute();
 
 // ── SHELL ─────────────────────────────────────────────────────
 $page_title    = 'Team Dashboard';
@@ -81,16 +88,9 @@ include '../includes/dash-head.php';
   </div>
 <?php endif; ?>
 
-<div class="welcome-banner has-actions">
-  <div>
-    <h2>Welcome, <?= e(explode(' ',$user_name)[0]) ?></h2>
-    <p>Your assigned tasks for today — <?= date('l, d F Y') ?></p>
-  </div>
-  <div class="banner-actions">
-    <a href="<?= BASE_URL ?>/agent/bookings" class="btn btn-light"><i data-lucide="calendar-check"></i> Review Bookings</a>
-    <a href="<?= BASE_URL ?>/agent/applications" class="btn btn-ghost-light"><i data-lucide="file-text"></i> Applications</a>
-  </div>
-</div>
+<header class="bk-hero">
+  <h1 class="bk-title">Home</h1>
+</header>
 
 <div class="stats-grid cols-3">
   <div class="stat-card">
@@ -170,5 +170,10 @@ include '../includes/dash-head.php';
     </div>
   </div>
 </div>
+
+<?php
+  $nt_empty_copy = 'Assignment updates will show up here.';
+  include '../includes/dash-notifications.php';
+?>
 
 <?php include '../includes/dash-end.php'; ?>

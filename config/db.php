@@ -21,6 +21,28 @@ if (!defined('MYSQLI_ASSOC')) {
 $port = DB_PORT > 0 ? DB_PORT : 3306;
 $conn = null;
 
+$__hh_host = $_SERVER['HTTP_HOST'] ?? '';
+$__hh_local = in_array($__hh_host, ['localhost', '127.0.0.1', 'localhost:8000', '127.0.0.1:8000'], true)
+    || str_starts_with($__hh_host, 'localhost:')
+    || str_starts_with($__hh_host, '127.0.0.1:');
+
+$hh_db_fail = static function (string $detail) use ($__hh_local, $port): void {
+    error_log('DB Connection failed: ' . $detail . ' @ ' . DB_HOST . ':' . (int)$port);
+    // Local/dev: allow landing UI without MySQL
+    if ($__hh_local) {
+        $GLOBALS['conn'] = null;
+        if (!defined('HH_DB_OK')) {
+            define('HH_DB_OK', false);
+        }
+        return;
+    }
+    http_response_code(500);
+    die('<p style="font-family:sans-serif;text-align:center;padding:40px;">
+        Database is not reachable on ' . htmlspecialchars(DB_HOST) . ':' . (int)$port . '.<br>
+        Check <code>.env</code> DB_* values (or cPanel MySQL credentials), then refresh.
+    </p>');
+};
+
 $mysqli_ok = extension_loaded('mysqli')
     || extension_loaded('nd_mysqli')
     || class_exists('mysqli', false);
@@ -31,14 +53,18 @@ if ($mysqli_ok) {
     }
     $conn = @new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME, (int)$port);
     if ($conn->connect_error) {
-        error_log('DB Connection failed (mysqli): ' . $conn->connect_error . ' @ ' . DB_HOST . ':' . (int)$port);
-        http_response_code(500);
-        die('<p style="font-family:sans-serif;text-align:center;padding:40px;">
-            Database is not reachable on ' . htmlspecialchars(DB_HOST) . ':' . (int)$port . '.<br>
-            Check <code>.env</code> DB_* values (or cPanel MySQL credentials), then refresh.
-        </p>');
+        $err = $conn->connect_error;
+        $conn = null;
+        $hh_db_fail($err);
+        if (!defined('HH_DB_OK')) {
+            define('HH_DB_OK', false);
+        }
+    } else {
+        $conn->set_charset('utf8mb4');
+        if (!defined('HH_DB_OK')) {
+            define('HH_DB_OK', true);
+        }
     }
-    $conn->set_charset('utf8mb4');
 } else {
     // CloudLinux often exposes MySQL via PDO (nd_pdo_mysql) when mysqli is broken.
     $pdo_drivers = class_exists('PDO') ? PDO::getAvailableDrivers() : [];
@@ -49,11 +75,24 @@ if ($mysqli_ok) {
         http_response_code(500);
         $php = htmlspecialchars(PHP_VERSION, ENT_QUOTES, 'UTF-8');
         $drivers = htmlspecialchars(implode(', ', $pdo_drivers) ?: '(none)', ENT_QUOTES, 'UTF-8');
-        die('<p style="font-family:sans-serif;text-align:center;padding:40px;max-width:560px;margin:40px auto;line-height:1.5;">
+        $ini = htmlspecialchars((string)php_ini_loaded_file(), ENT_QUOTES, 'UTF-8');
+        $ext_dir = htmlspecialchars((string)ini_get('extension_dir'), ENT_QUOTES, 'UTF-8');
+        $mysql_exts = [];
+        foreach (get_loaded_extensions() as $ext) {
+            if (stripos($ext, 'mysql') !== false || strcasecmp($ext, 'pdo') === 0) {
+                $mysql_exts[] = $ext;
+            }
+        }
+        $mysql_list = htmlspecialchars($mysql_exts ? implode(', ', $mysql_exts) : '(none)', ENT_QUOTES, 'UTF-8');
+        die('<p style="font-family:sans-serif;text-align:center;padding:40px;max-width:640px;margin:40px auto;line-height:1.5;">
             PHP <strong>' . $php . '</strong> has no MySQL driver (mysqli / PDO).<br>
-            PDO drivers: <code>' . $drivers . '</code><br><br>
-            In cPanel → <strong>Select PHP Version</strong> → Extensions, enable
-            <code>nd_mysqli</code> <em>or</em> <code>nd_pdo_mysql</code> (+ <code>mysqlnd</code>), Save, refresh.
+            PDO drivers: <code>' . $drivers . '</code><br>
+            Loaded mysql/pdo: <code>' . $mysql_list . '</code><br>
+            php.ini: <code>' . $ini . '</code><br>
+            extension_dir: <code>' . $ext_dir . '</code><br><br>
+            In cPanel → <strong>Select PHP Version</strong> → set <strong>8.2</strong> (or 8.1) as current.<br>
+            Enable <code>mysqlnd</code>, <code>nd_mysqli</code>, <code>nd_pdo_mysql</code>, <code>pdo</code> → Save.<br>
+            Do <strong>not</strong> pin <code>AddHandler alt-php80</code> in <code>.htaccess</code> — that bypasses extensions.
         </p>');
     }
 
@@ -66,12 +105,18 @@ if ($mysqli_ok) {
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
         $conn = new HhPdoMysqli($pdo);
+        if (!defined('HH_DB_OK')) {
+            define('HH_DB_OK', true);
+        }
     } catch (Throwable $e) {
-        error_log('DB Connection failed (PDO): ' . $e->getMessage() . ' @ ' . DB_HOST . ':' . (int)$port);
-        http_response_code(500);
-        die('<p style="font-family:sans-serif;text-align:center;padding:40px;">
-            Database is not reachable on ' . htmlspecialchars(DB_HOST) . ':' . (int)$port . '.<br>
-            Check <code>.env</code> DB_* values (or cPanel MySQL credentials), then refresh.
-        </p>');
+        $conn = null;
+        $hh_db_fail($e->getMessage());
+        if (!defined('HH_DB_OK')) {
+            define('HH_DB_OK', false);
+        }
     }
+}
+
+if (!defined('HH_DB_OK')) {
+    define('HH_DB_OK', $conn !== null);
 }

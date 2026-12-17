@@ -35,12 +35,8 @@ define('HH_ENV_LOADED', true);
             $value = substr($value, 1, -1);
             $value = str_replace(['\\n', '\\"', "\\'"], ["\n", '"', "'"], $value);
         }
-        // Do not override real process env (production hosts often inject secrets)
-        $existing = getenv($name);
-        if ($existing !== false && $existing !== '') {
-            $_ENV[$name] = $existing;
-            continue;
-        }
+        // Project .env always wins. Stale cPanel/process env previously blocked
+        // correct DB_* values and kept the site on wrong credentials.
         putenv($name . '=' . $value);
         $_ENV[$name] = $value;
     }

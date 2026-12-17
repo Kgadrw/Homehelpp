@@ -1,0 +1,25 @@
+{
+  "name": "home_help",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kgadrw/Homehelpp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Kgadrw/Homehelpp/issues"
+  },
+  "homepage": "https://github.com/Kgadrw/Homehelpp#readme",
+  "dependencies": {
+    "ogl": "^1.0.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

@@ -2,9 +2,13 @@
 require_once 'config/db.php';
 require_once 'config/config.php';
 
-$services = $conn->query("
-    SELECT id, name, icon FROM services WHERE status='active' ORDER BY sort_order ASC, id ASC
-")->fetch_all(MYSQLI_ASSOC);
+$services = [];
+if ($conn) {
+    $svc_res = $conn->query("
+        SELECT id, name, icon FROM services WHERE status='active' ORDER BY sort_order ASC, id ASC
+    ");
+    $services = $svc_res ? $svc_res->fetch_all(MYSQLI_ASSOC) : [];
+}
 
 $where   = ["u.role = 'provider'", "u.status = 'active'"];
 $params  = [];
@@ -61,25 +65,40 @@ $where_sql = implode(' AND ', $where);
 
 $sql = "
     SELECT u.id, u.name, u.created_at, u.photo, u.profile_photo,
-           s.name AS service_name, s.icon AS service_icon,
-           ja.status AS app_status, ja.full_name, ja.age, ja.location, ja.district,
-           ja.experience, ja.bio, ja.availability, ja.expected_pay, ja.languages,
-           ja.created_at AS applied_at
+           ANY_VALUE(s.name) AS service_name, ANY_VALUE(s.icon) AS service_icon,
+           ANY_VALUE(ja.status) AS app_status, ANY_VALUE(ja.full_name) AS full_name,
+           ANY_VALUE(ja.age) AS age, ANY_VALUE(ja.location) AS location,
+           ANY_VALUE(ja.district) AS district, ANY_VALUE(ja.experience) AS experience,
+           ANY_VALUE(ja.bio) AS bio, ANY_VALUE(ja.availability) AS availability,
+           ANY_VALUE(ja.expected_pay) AS expected_pay, ANY_VALUE(ja.languages) AS languages,
+           ANY_VALUE(ja.created_at) AS applied_at
     FROM users u
     LEFT JOIN job_applications ja ON ja.provider_id = u.id AND ja.status = 'approved'
     LEFT JOIN services s ON s.id = ja.service_id
     WHERE $where_sql
-    GROUP BY u.id
+    GROUP BY u.id, u.name, u.created_at, u.photo, u.profile_photo
     ORDER BY u.created_at DESC
 ";
 
 if ($params) {
     $stmt = $conn->prepare($sql);
-    $stmt->bind_param($types, ...$params);
-    $stmt->execute();
-    $workers = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    if (!$stmt) {
+        error_log('find-worker prepare failed: ' . $conn->error);
+        $workers = [];
+    } else {
+        $stmt->bind_param($types, ...$params);
+        $stmt->execute();
+        $res = $stmt->get_result();
+        $workers = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+    }
 } else {
-    $workers = $conn->query($sql)->fetch_all(MYSQLI_ASSOC);
+    $res = $conn->query($sql);
+    if (!$res) {
+        error_log('find-worker query failed: ' . $conn->error);
+        $workers = [];
+    } else {
+        $workers = $res->fetch_all(MYSQLI_ASSOC);
+    }
 }
 
 function worker_photo_url(array $w): string {
@@ -131,23 +150,13 @@ $total = count($workers);
 <?php include __DIR__ . '/includes/seo-meta.php'; ?>
 <meta name="description" content="Find trusted domestic workers in Rwanda. Browse verified nannies, housekeepers, chefs and caregivers on Home Help."/>
 <title>Find a Worker | Home Help Rwanda</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <link rel="stylesheet" href="<?= rtrim(BASE_URL,'/') ?>/assets/css/public.css"/>
 </head>
 <body>
 
 <?php $nav_active = 'find-worker'; include __DIR__ . '/includes/public-header.php'; ?>
-
-<section class="page-hero">
-  <div class="container">
-    <div class="page-eyebrow"><?= (int)$total ?> worker<?= $total!=1?'s':'' ?> available</div>
-    <h1 class="page-title">Find Trusted Domestic Workers</h1>
-    <p class="page-sub">Browse verified nannies, housekeepers, chefs, and caregivers available in Rwanda. Book directly through your dashboard.</p>
-  </div>
-</section>
 
 <section class="main">
   <div class="container">
@@ -275,7 +284,6 @@ $total = count($workers);
         <h5>Platform</h5>
         <ul class="footer-links">
           <li><a href="/#services">Why Choose Us</a></li>
-          <li><a href="/#how-it-works">How It Works</a></li>
           <li><a href="/career">Career</a></li>
           <li><a href="/#faq">FAQ</a></li>
           <li><a href="/#contact">Contact</a></li>
@@ -288,8 +296,8 @@ $total = count($workers);
           <li><a href="/worker-register" data-open-worker-register>Register</a></li>
           <li><a href="/login" data-open-login>Hire Login</a></li>
           <li><a href="/register" data-open-register>Hire Register</a></li>
-          <li><a href="/admin-login">Admin Login</a></li>
-          <li><a href="/staff-login">Team Login</a></li>
+          <li><a href="/admin-login" data-open-admin-login>Admin Login</a></li>
+          <li><a href="/staff-login" data-open-staff-login>Team Login</a></li>
         </ul>
       </div>
     </div>
@@ -315,7 +323,11 @@ include __DIR__ . '/includes/worker-login-modal.php';
 include __DIR__ . '/includes/worker-register-modal.php';
 include __DIR__ . '/includes/client-login-modal.php';
 include __DIR__ . '/includes/register-modal.php';
+include __DIR__ . '/includes/admin-login-modal.php';
+include __DIR__ . '/includes/staff-login-modal.php';
 include __DIR__ . '/includes/book-modal.php';
+include __DIR__ . '/includes/chatbot-widget.php';
+include __DIR__ . '/includes/analytics-tracker.php';
 ?>
 </body>
 </html>

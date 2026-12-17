@@ -13,7 +13,10 @@ $user_id   = (int)$_SESSION['user_id'];
 $user_name = $_SESSION['user_name'] ?? 'User';
 $error     = '';
 $success   = '';
-$active_tab = 'account';
+$active_tab = sanitize($_GET['tab'] ?? 'hub');
+if (!in_array($active_tab, ['hub', 'account', 'password'], true)) {
+    $active_tab = 'hub';
+}
 
 $stmt = $conn->prepare("SELECT id, name, email, phone, password, role, status, created_at FROM users WHERE id = ? LIMIT 1");
 $stmt->bind_param('i', $user_id);
@@ -102,45 +105,24 @@ $dash_homes = [
     'provider' => '/provider-dashboard',
 ];
 
+$team_count = 0;
+$svc_count  = 0;
+if ($role === 'admin') {
+    $team_count = (int)$conn->query("SELECT COUNT(*) FROM users WHERE role='agent'")->fetch_row()[0];
+    $svc_count  = (int)$conn->query("SELECT COUNT(*) FROM services")->fetch_row()[0];
+}
+
 $page_title   = 'Settings';
 $page_heading = 'Settings';
 $dash_role    = $role;
 $dash_page    = 'settings';
 include __DIR__ . '/includes/dash-head.php';
 ?>
-<style>
-.settings-wrap{max-width:760px}
-.settings-hero{display:flex;align-items:center;gap:16px;padding:18px 20px;border:none;border-radius:var(--radius);background:rgba(255,255,255,.1);margin-bottom:18px;backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
-.settings-av{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.15rem;flex-shrink:0}
-.settings-hero h2{margin:0;font-size:1.1rem;font-weight:800;color:#fff}
-.settings-hero p{margin:3px 0 0;font-size:.84rem;color:var(--muted)}
-.settings-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
-.settings-tab{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;border-radius:999px;border:none;background:rgba(255,255,255,.1);color:var(--muted);font-family:var(--font);font-size:.84rem;font-weight:700;cursor:pointer;backdrop-filter:blur(12px)}
-.settings-tab i{width:16px;height:16px}
-.settings-tab:hover{color:#fff;background:rgba(255,255,255,.16)}
-.settings-tab.active{background:rgba(255,255,255,.22);border:none;color:#fff}
-.settings-panel{display:none}
-.settings-panel.active{display:block}
-.settings-card{background:rgba(255,255,255,.1);border:none;border-radius:var(--radius);padding:22px 22px 20px;backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
-.settings-card h3{margin:0 0 4px;font-size:1.02rem;font-weight:800;color:var(--navy)}
-.settings-card .sub{margin:0 0 20px;font-size:.84rem;color:var(--muted)}
-.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.input-wrap{position:relative}
-.input-wrap .input-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--soft);pointer-events:none}
-.input-wrap input{padding-left:40px}
-.input-wrap input.has-eye{padding-right:42px}
-.eye-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--soft);padding:4px;display:flex}
-.eye-toggle:hover{color:var(--navy)}
-.eye-toggle i{width:17px;height:17px}
-.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.hint-list{margin:0 0 16px;padding-left:18px;color:var(--muted);font-size:.82rem;line-height:1.6}
-@media(max-width:720px){.settings-grid{grid-template-columns:1fr}}
-</style>
 </head>
 <body>
 <?php include __DIR__ . '/includes/dash-sidebar.php'; ?>
 
-<div class="settings-wrap">
+<div class="st-page">
   <?php if ($error): ?>
     <div class="flash flash-error"><i data-lucide="alert-triangle"></i><span><?= e($error) ?></span></div>
   <?php endif; ?>
@@ -148,113 +130,133 @@ include __DIR__ . '/includes/dash-head.php';
     <div class="flash flash-success"><i data-lucide="check-circle-2"></i><span><?= e($success) ?></span></div>
   <?php endif; ?>
 
-  <div class="settings-hero">
-    <div class="settings-av"><?= e(strtoupper(substr($user['name'], 0, 1))) ?></div>
-    <div>
-      <h2><?= e($user['name']) ?></h2>
-      <p><?= e($role_labels[$role] ?? ucfirst($role)) ?> · <?= e($user['email']) ?></p>
+  <?php if ($active_tab === 'hub'): ?>
+    <header class="st-hero">
+      <h1 class="st-title">Settings</h1>
+    </header>
+
+    <div class="st-profile">
+      <div class="st-av"><?= e(strtoupper(substr($user['name'], 0, 1))) ?></div>
+      <div class="st-profile-text">
+        <strong><?= e($user['name']) ?></strong>
+        <span><?= e($role_labels[$role] ?? ucfirst($role)) ?></span>
+        <em><?= e($user['email']) ?></em>
+      </div>
     </div>
-  </div>
 
-  <div class="settings-tabs">
-    <button type="button" class="settings-tab <?= $active_tab === 'account' ? 'active' : '' ?>" onclick="switchSettings('account')" id="tab-account">
-      <i data-lucide="user-cog"></i> Account
-    </button>
-    <button type="button" class="settings-tab <?= $active_tab === 'password' ? 'active' : '' ?>" onclick="switchSettings('password')" id="tab-password">
-      <i data-lucide="key-round"></i> Reset password
-    </button>
-  </div>
+    <p class="st-section-label">Account</p>
+    <div class="st-group">
+      <a class="st-row" href="<?= e(BASE_URL . '/settings?tab=account') ?>">
+        <span class="st-row-icon blue"><i data-lucide="user-cog"></i></span>
+        <div class="st-row-body">
+          <strong>Account</strong>
+          <span>Name, email and phone</span>
+        </div>
+        <i data-lucide="chevron-right" class="st-chevron"></i>
+      </a>
+      <a class="st-row" href="<?= e(BASE_URL . '/settings?tab=password') ?>">
+        <span class="st-row-icon gray"><i data-lucide="key-round"></i></span>
+        <div class="st-row-body">
+          <strong>Password</strong>
+          <span>Change your sign-in password</span>
+        </div>
+        <i data-lucide="chevron-right" class="st-chevron"></i>
+      </a>
+    </div>
 
-  <div class="settings-panel <?= $active_tab === 'account' ? 'active' : '' ?>" id="panel-account">
-    <div class="settings-card">
-      <h3>Account credentials</h3>
-      <p class="sub">Update the name, email and phone used to sign in and receive updates.</p>
-      <form method="POST">
-        <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
-        <input type="hidden" name="action" value="update_account"/>
-        <div class="form-group">
-          <label for="name">Full name <span class="req">*</span></label>
-          <div class="input-wrap">
-            <i data-lucide="user" class="input-icon"></i>
+    <?php if ($role === 'admin'): ?>
+      <p class="st-section-label">Business</p>
+      <div class="st-group">
+        <a class="st-row" href="<?= e(BASE_URL . '/admin/team') ?>">
+          <span class="st-row-icon indigo"><i data-lucide="shield"></i></span>
+          <div class="st-row-body">
+            <strong>Team</strong>
+            <span>Members who review bookings</span>
+          </div>
+          <em class="st-row-value"><?= (int)$team_count ?></em>
+          <i data-lucide="chevron-right" class="st-chevron"></i>
+        </a>
+        <a class="st-row" href="<?= e(BASE_URL . '/admin/services') ?>">
+          <span class="st-row-icon green"><i data-lucide="layers"></i></span>
+          <div class="st-row-body">
+            <strong>Services</strong>
+            <span>What clients can book</span>
+          </div>
+          <em class="st-row-value"><?= (int)$svc_count ?></em>
+          <i data-lucide="chevron-right" class="st-chevron"></i>
+        </a>
+      </div>
+    <?php endif; ?>
+
+  <?php else: ?>
+    <a class="st-back" href="<?= e(BASE_URL . '/settings') ?>"><i data-lucide="chevron-left"></i> Settings</a>
+    <header class="st-hero st-hero-sub">
+      <h1 class="st-title"><?= $active_tab === 'password' ? 'Password' : 'Account' ?></h1>
+    </header>
+
+    <?php if ($active_tab === 'account'): ?>
+      <div class="st-card">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
+          <input type="hidden" name="action" value="update_account"/>
+          <div class="st-form-group">
+            <label for="name">Full name</label>
             <input type="text" id="name" name="name" value="<?= e($user['name']) ?>" required/>
           </div>
-        </div>
-        <div class="settings-grid">
-          <div class="form-group">
-            <label for="email">Email <span class="req">*</span></label>
-            <div class="input-wrap">
-              <i data-lucide="mail" class="input-icon"></i>
-              <input type="email" id="email" name="email" value="<?= e($user['email']) ?>" required/>
+          <div class="st-form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="<?= e($user['email']) ?>" required/>
+          </div>
+          <div class="st-form-group">
+            <label for="phone">Phone / WhatsApp</label>
+            <input type="tel" id="phone" name="phone" value="<?= e($user['phone'] ?? '') ?>" required/>
+          </div>
+          <div class="st-form-actions">
+            <button type="submit" class="btn btn-navy"><i data-lucide="check"></i> Save</button>
+            <a href="<?= e(BASE_URL . '/settings') ?>" class="btn btn-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    <?php else: ?>
+      <div class="st-card">
+        <ul class="st-hint-list">
+          <li>At least 8 characters</li>
+          <li>Must be different from your current password</li>
+        </ul>
+        <form method="POST" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
+          <input type="hidden" name="action" value="change_password"/>
+          <div class="st-form-group">
+            <label for="current_password">Current password</label>
+            <div class="st-input-wrap">
+              <input class="has-eye" type="password" id="current_password" name="current_password" required/>
+              <button type="button" class="st-eye" onclick="toggleEye('current_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
             </div>
           </div>
-          <div class="form-group">
-            <label for="phone">Phone / WhatsApp <span class="req">*</span></label>
-            <div class="input-wrap">
-              <i data-lucide="phone" class="input-icon"></i>
-              <input type="tel" id="phone" name="phone" value="<?= e($user['phone'] ?? '') ?>" required/>
-            </div>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="btn btn-navy"><i data-lucide="save"></i> Save changes</button>
-          <a href="<?= BASE_URL . ($dash_homes[$role] ?? '/') ?>" class="btn btn-outline">Cancel</a>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <div class="settings-panel <?= $active_tab === 'password' ? 'active' : '' ?>" id="panel-password">
-    <div class="settings-card">
-      <h3>Reset password</h3>
-      <p class="sub">Choose a new password for this account. You’ll need your current password to confirm.</p>
-      <ul class="hint-list">
-        <li>At least 8 characters</li>
-        <li>Must be different from your current password</li>
-      </ul>
-      <form method="POST" autocomplete="off">
-        <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
-        <input type="hidden" name="action" value="change_password"/>
-        <div class="form-group">
-          <label for="current_password">Current password <span class="req">*</span></label>
-          <div class="input-wrap">
-            <i data-lucide="lock" class="input-icon"></i>
-            <input class="has-eye" type="password" id="current_password" name="current_password" required/>
-            <button type="button" class="eye-toggle" onclick="toggleEye('current_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
-          </div>
-        </div>
-        <div class="settings-grid">
-          <div class="form-group">
-            <label for="new_password">New password <span class="req">*</span></label>
-            <div class="input-wrap">
-              <i data-lucide="key-round" class="input-icon"></i>
+          <div class="st-form-group">
+            <label for="new_password">New password</label>
+            <div class="st-input-wrap">
               <input class="has-eye" type="password" id="new_password" name="new_password" minlength="8" required/>
-              <button type="button" class="eye-toggle" onclick="toggleEye('new_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
+              <button type="button" class="st-eye" onclick="toggleEye('new_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
             </div>
           </div>
-          <div class="form-group">
-            <label for="confirm_password">Confirm new password <span class="req">*</span></label>
-            <div class="input-wrap">
-              <i data-lucide="key-round" class="input-icon"></i>
+          <div class="st-form-group">
+            <label for="confirm_password">Confirm new password</label>
+            <div class="st-input-wrap">
               <input class="has-eye" type="password" id="confirm_password" name="confirm_password" minlength="8" required/>
-              <button type="button" class="eye-toggle" onclick="toggleEye('confirm_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
+              <button type="button" class="st-eye" onclick="toggleEye('confirm_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
             </div>
           </div>
-        </div>
-        <div class="form-actions">
-          <button type="submit" class="btn btn-navy"><i data-lucide="refresh-cw"></i> Reset password</button>
-        </div>
-      </form>
-    </div>
-  </div>
+          <div class="st-form-actions">
+            <button type="submit" class="btn btn-navy"><i data-lucide="refresh-cw"></i> Reset password</button>
+          </div>
+        </form>
+      </div>
+    <?php endif; ?>
+  <?php endif; ?>
 </div>
 
 <script>
-function switchSettings(tab){
-  document.querySelectorAll('.settings-panel').forEach(function(p){ p.classList.remove('active'); });
-  document.querySelectorAll('.settings-tab').forEach(function(t){ t.classList.remove('active'); });
-  document.getElementById('panel-' + tab).classList.add('active');
-  document.getElementById('tab-' + tab).classList.add('active');
-}
 function toggleEye(id, btn){
   var input = document.getElementById(id);
   var show = input.type === 'password';

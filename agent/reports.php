@@ -56,13 +56,11 @@ include '../includes/dash-head.php';
 <body>
 <?php include '../includes/dash-sidebar.php'; ?>
 
-<div class="page-head">
+<header class="page-head">
   <div>
-    <h1>My Reports</h1>
-    <p>Your personal performance overview — generated <?= date('d F Y, H:i') ?></p>
+    <h1>Summary</h1>
   </div>
-  <span class="badge-soft"><i data-lucide="calendar"></i> <?= date('F Y') ?></span>
-</div>
+</header>
 
 <div class="stats-grid">
   <div class="stat-card">

@@ -8,6 +8,8 @@
       el.classList.remove('open');
       var t = el.querySelector('.glass-select-trigger');
       if (t) t.setAttribute('aria-expanded', 'false');
+      var m = el.querySelector('.glass-select-menu');
+      if (m) m.setAttribute('hidden', '');
     });
   }
 
@@ -119,12 +121,22 @@
     var options = [].slice.call(root.querySelectorAll('.glass-select-option'));
     if (!trigger || !hidden || !label) return;
 
+    var menu = root.querySelector('.glass-select-menu');
+
+    function setOpen(willOpen) {
+      root.classList.toggle('open', willOpen);
+      trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      if (menu) {
+        if (willOpen) menu.removeAttribute('hidden');
+        else menu.setAttribute('hidden', '');
+      }
+    }
+
     trigger.addEventListener('click', function (e) {
       e.preventDefault();
       var willOpen = !root.classList.contains('open');
       closeAll(root);
-      root.classList.toggle('open', willOpen);
-      trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      setOpen(willOpen);
     });
 
     options.forEach(function (opt) {
@@ -139,6 +151,7 @@
         });
         hidden.dispatchEvent(new Event('change', { bubbles: true }));
         closeAll();
+        setOpen(false);
       });
     });
   }

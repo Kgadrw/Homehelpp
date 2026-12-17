@@ -9,8 +9,6 @@ require_once 'config/config.php';
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <?php include __DIR__ . '/includes/seo-meta.php'; ?>
 <title>Privacy Policy | Home Help Rwanda</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/public.css">
 </head>
@@ -179,9 +177,10 @@ require_once 'config/config.php';
         <p>Home Help uses the following minimal tracking technologies:</p>
         <ul>
           <li><strong>Session cookies:</strong> Used to keep you logged in during your visit. These are deleted when you close your browser or log out.</li>
-          <li><strong>Security tokens:</strong> CSRF tokens are stored in your session to protect against attacks</li>
+          <li><strong>Security tokens:</strong> CSRF tokens are stored in your session to protect against attacks.</li>
+          <li><strong>Analytics cookies (optional):</strong> If you choose <em>Allow analytics</em>, we set a first-party visitor ID cookie (<code>hh_vid</code>) and a consent cookie (<code>hh_consent</code>) so we can measure page views and key actions (for example chatbot use, login or book opens). This data stays on HomeHelp servers. You can choose <em>Essential only</em> to decline.</li>
         </ul>
-        <p>We do <strong>not</strong> use advertising cookies, analytics cookies, or third-party tracking cookies. We do not use Google Analytics or Facebook Pixel on our platform.</p>
+        <p>We do <strong>not</strong> use advertising cookies or third-party trackers. We do not use Google Analytics or Facebook Pixel on our platform.</p>
       </div>
       <div class="doc-divider"></div>
 

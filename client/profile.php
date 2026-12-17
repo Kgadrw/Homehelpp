@@ -133,377 +133,306 @@ $pending_bookings  = $conn->query("SELECT COUNT(*) FROM bookings WHERE client_id
 $is_provider = (($user['role'] ?? '') === 'provider');
 $home_href   = BASE_URL . ($is_provider ? '/provider-dashboard' : '/dashboard');
 
+// Determine active panel (Settings-style hub)
+$active_tab = $_GET['tab'] ?? 'hub';
+if (!in_array($active_tab, ['hub', 'info', 'password', 'photo'], true)) $active_tab = 'hub';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $posted = $_POST['action'] ?? '';
+    if ($posted === 'change_password') $active_tab = 'password';
+    elseif ($posted === 'upload_photo') $active_tab = 'photo';
+    elseif ($posted === 'update_profile') $active_tab = 'info';
+}
+
 $page_title = 'My Profile';
 include '../includes/dash-head.php';
 ?>
-<style>
-.profile-wrap{max-width:860px}
-.profile-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 100%);border-radius:var(--radius);padding:24px 28px;display:flex;align-items:center;gap:22px;margin-bottom:18px}
-.profile-avatar-wrap{position:relative;flex-shrink:0;cursor:pointer}
-.profile-avatar{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;color:#fff;overflow:hidden}
-.profile-avatar img{width:100%;height:100%;object-fit:cover}
-.avatar-overlay{position:absolute;inset:0;border-radius:50%;background:rgba(10,31,107,.6);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;color:#fff}
-.avatar-overlay i{width:22px;height:22px}
-.profile-avatar-wrap:hover .avatar-overlay{opacity:1}
-.profile-info{flex:1;min-width:0}
-.profile-name{font-size:1.4rem;font-weight:800;color:#fff;letter-spacing:-.02em;margin-bottom:4px}
-.profile-email{display:flex;align-items:center;gap:7px;font-size:.88rem;color:rgba(255,255,255,.7);margin-bottom:12px;word-break:break-all}
-.profile-email i{width:15px;height:15px;flex-shrink:0}
-.profile-badges{display:flex;gap:8px;flex-wrap:wrap}
-.profile-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;font-size:.75rem;color:rgba(255,255,255,.9);font-weight:600}
-.profile-badge i{width:13px;height:13px}
-
-.stats-grid.three{grid-template-columns:repeat(3,1fr)}
-.stats-grid.three .stat-card{padding:16px 18px}
-@media(max-width:768px){.stats-grid.three{grid-template-columns:1fr}}
-
-.tabs{display:flex;gap:4px;background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:5px;margin-bottom:18px}
-.tab{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:var(--radius-sm);font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;border:none;background:transparent;font-family:var(--font)}
-.tab i{width:16px;height:16px}
-.tab:hover{color:var(--navy);background:var(--bg)}
-.tab.active{background:rgba(255,255,255,.18);color:#fff}
-.tab-panel{display:none}
-.tab-panel.active{display:block}
-
-.form-card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
-.form-card-title{font-size:1.05rem;font-weight:800;color:var(--navy);letter-spacing:-.01em;margin-bottom:4px}
-.form-card-sub{font-size:.84rem;color:var(--muted);margin-bottom:22px}
-.form-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.form-group label .req{color:var(--danger);margin-left:2px}
-.input-wrap{position:relative}
-.input-wrap .input-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--soft);pointer-events:none;z-index:1}
-.input-wrap input{padding-left:40px}
-.input-wrap input.has-eye{padding-right:42px}
-.eye-toggle{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--soft);padding:4px;display:flex}
-.eye-toggle:hover{color:var(--navy)}
-.eye-toggle i{width:17px;height:17px}
-
-.strength-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
-.strength-seg{height:3px;border-radius:2px;background:var(--line);transition:background .3s}
-.strength-seg.weak{background:#ef4444}.strength-seg.fair{background:#f59e0b}.strength-seg.good{background:#22c55e}
-.strength-text{display:block;font-size:.73rem;color:var(--soft);margin-top:4px;min-height:1em}
-
-.form-actions{display:flex;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
-.btn-save{gap:8px}
-.btn-save i{width:16px;height:16px}
-.btn-save.loading{opacity:.7;cursor:not-allowed;pointer-events:none}
-
-.photo-upload-area{border:2px dashed var(--line);border-radius:var(--radius);padding:40px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg);position:relative}
-.photo-upload-area:hover,.photo-upload-area.dragover{border-color:var(--navy-light);background:var(--navy-soft)}
-.photo-upload-area input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;padding:0;border:0}
-.upload-icon{width:46px;height:46px;border-radius:12px;background:var(--navy-soft);color:var(--navy);display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
-.upload-icon i{width:22px;height:22px}
-.upload-title{font-size:1rem;font-weight:800;color:var(--navy);margin-bottom:4px}
-.upload-sub{font-size:.84rem;color:var(--muted)}
-.upload-limit{font-size:.76rem;color:var(--soft);margin-top:6px}
-.photo-preview{margin-top:18px;display:none}
-.photo-preview img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--navy-soft);margin:0 auto}
-.photo-preview p{text-align:center;font-size:.82rem;color:var(--muted);margin-top:8px}
-.current-photo{display:flex;align-items:center;gap:16px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;margin-bottom:18px}
-.current-photo img,.current-photo .current-initials{width:54px;height:54px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.current-initials{background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:800;color:#fff}
-.current-photo-info strong{display:block;font-size:.88rem;font-weight:700;color:var(--navy);margin-bottom:2px}
-.current-photo-info span{font-size:.78rem;color:var(--muted)}
-
-@media(max-width:768px){
-  .form-row{grid-template-columns:1fr;gap:0}
-  .profile-hero{flex-direction:column;text-align:center}
-  .profile-badges,.profile-email{justify-content:center}
-  .tabs{flex-wrap:wrap}
-}
-</style>
+</head>
+<body>
 <?php
-echo '</head><body>';
 $dash_role    = $is_provider ? 'provider' : 'client';
 $dash_page    = 'profile';
 $page_heading = 'My Profile';
 $user_name    = $_SESSION['user_name'];
-$topbar_action_href  = $home_href;
-$topbar_action_label = 'Dashboard';
-$topbar_action_icon  = 'arrow-left';
 include '../includes/dash-sidebar.php';
+
+$role_label = $is_provider ? 'Job Seeker' : 'Client';
+$initial    = strtoupper(substr(trim($user['name']), 0, 1));
+$profile_base = BASE_URL . '/profile';
 ?>
-      <div class="profile-wrap">
 
-      <!-- ALERTS -->
-      <?php if($error): ?>
-        <div class="flash flash-error"><i data-lucide="triangle-alert"></i><span><?= e($error) ?></span></div>
-      <?php endif; ?>
-      <?php if($success): ?>
-        <div class="flash flash-success"><i data-lucide="circle-check"></i><span><?= e($success) ?></span></div>
-      <?php endif; ?>
+<div class="st-page">
+  <?php if($error): ?>
+    <div class="flash flash-error"><i data-lucide="triangle-alert"></i><span><?= e($error) ?></span></div>
+  <?php endif; ?>
+  <?php if($success): ?>
+    <div class="flash flash-success"><i data-lucide="circle-check"></i><span><?= e($success) ?></span></div>
+  <?php endif; ?>
 
-      <!-- PROFILE HERO -->
-      <div class="profile-hero">
-        <div class="profile-avatar-wrap" onclick="switchTab('photo')" title="Change photo">
-          <div class="profile-avatar">
-            <?php if($avatar_url): ?>
-              <img src="<?= $avatar_url ?>" alt="<?= e($user['name']) ?>"/>
-            <?php else: ?>
-              <?= strtoupper(substr($user['name'],0,1)) ?>
-            <?php endif; ?>
+  <?php if ($active_tab === 'hub'): ?>
+    <header class="st-hero">
+      <h1 class="st-title">Profile</h1>
+    </header>
+
+    <div class="st-profile">
+      <a class="st-av-btn" href="<?= e($profile_base . '?tab=photo') ?>" title="Change photo" aria-label="Change photo">
+        <span class="st-av">
+          <?php if ($avatar_url): ?>
+            <img src="<?= e($avatar_url) ?>" alt="<?= e($user['name']) ?>"/>
+          <?php else: ?>
+            <?= e($initial) ?>
+          <?php endif; ?>
+        </span>
+        <span class="st-av-cam"><i data-lucide="camera"></i></span>
+      </a>
+      <div class="st-profile-text">
+        <strong><?= e($user['name']) ?></strong>
+        <span><?= e($role_label) ?></span>
+        <em><?= e($user['email']) ?></em>
+      </div>
+    </div>
+
+    <?php if (!$is_provider): ?>
+      <p class="st-section-label">Activity</p>
+      <div class="st-group">
+        <div class="st-row">
+          <span class="st-row-icon blue"><i data-lucide="layers"></i></span>
+          <div class="st-row-body"><strong>Total bookings</strong></div>
+          <em class="st-row-value"><?= (int)$total_bookings ?></em>
+        </div>
+        <div class="st-row">
+          <span class="st-row-icon green"><i data-lucide="circle-check"></i></span>
+          <div class="st-row-body"><strong>Approved</strong></div>
+          <em class="st-row-value"><?= (int)$approved_bookings ?></em>
+        </div>
+        <div class="st-row">
+          <span class="st-row-icon gray"><i data-lucide="clock"></i></span>
+          <div class="st-row-body"><strong>Pending</strong></div>
+          <em class="st-row-value"><?= (int)$pending_bookings ?></em>
+        </div>
+      </div>
+    <?php endif; ?>
+
+    <p class="st-section-label">Account</p>
+    <div class="st-group">
+      <a class="st-row" href="<?= e($profile_base . '?tab=info') ?>">
+        <span class="st-row-icon blue"><i data-lucide="user-cog"></i></span>
+        <div class="st-row-body">
+          <strong>Personal Info</strong>
+          <span>Name, email and phone</span>
+        </div>
+        <i data-lucide="chevron-right" class="st-chevron"></i>
+      </a>
+      <a class="st-row" href="<?= e($profile_base . '?tab=password') ?>">
+        <span class="st-row-icon gray"><i data-lucide="key-round"></i></span>
+        <div class="st-row-body">
+          <strong>Password</strong>
+          <span>Change your sign-in password</span>
+        </div>
+        <i data-lucide="chevron-right" class="st-chevron"></i>
+      </a>
+      <a class="st-row" href="<?= e($profile_base . '?tab=photo') ?>">
+        <span class="st-row-icon indigo"><i data-lucide="camera"></i></span>
+        <div class="st-row-body">
+          <strong>Profile Photo</strong>
+          <span><?= $avatar_url ? 'Photo uploaded' : 'Add a photo' ?></span>
+        </div>
+        <i data-lucide="chevron-right" class="st-chevron"></i>
+      </a>
+    </div>
+
+    <p class="st-section-label">Member since</p>
+    <div class="st-group">
+      <div class="st-row">
+        <span class="st-row-icon green"><i data-lucide="calendar"></i></span>
+        <div class="st-row-body">
+          <strong><?= e(date('F Y', strtotime($user['created_at']))) ?></strong>
+          <span>Joined Home Help</span>
+        </div>
+      </div>
+    </div>
+
+  <?php else: ?>
+    <a class="st-back" href="<?= e($profile_base) ?>"><i data-lucide="chevron-left"></i> Profile</a>
+    <header class="st-hero st-hero-sub">
+      <h1 class="st-title">
+        <?= $active_tab === 'password' ? 'Password' : ($active_tab === 'photo' ? 'Photo' : 'Personal Info') ?>
+      </h1>
+    </header>
+
+    <?php if ($active_tab === 'info'): ?>
+      <div class="st-card">
+        <form method="POST" id="profileForm">
+          <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
+          <input type="hidden" name="action" value="update_profile"/>
+          <div class="st-form-group">
+            <label for="name">Full name</label>
+            <input type="text" id="name" name="name" value="<?= e($user['name']) ?>" required/>
           </div>
-          <div class="avatar-overlay"><i data-lucide="camera"></i></div>
-        </div>
-        <div class="profile-info">
-          <div class="profile-name"><?= e($user['name']) ?></div>
-          <div class="profile-email"><i data-lucide="mail"></i><span><?= e($user['email']) ?></span></div>
-          <div class="profile-badges">
-            <span class="profile-badge"><i data-lucide="<?= $is_provider ? 'briefcase' : 'house' ?>"></i> <?= $is_provider ? 'Job Seeker' : 'Client' ?></span>
-            <span class="profile-badge"><i data-lucide="map-pin"></i> Rwanda</span>
-            <span class="profile-badge"><i data-lucide="calendar"></i> Joined <?= date('M Y', strtotime($user['created_at'])) ?></span>
+          <div class="st-form-group">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" value="<?= e($user['email']) ?>" required/>
           </div>
-        </div>
+          <div class="st-form-group">
+            <label for="phone">Phone / WhatsApp</label>
+            <input type="tel" id="phone" name="phone" value="<?= e($user['phone'] ?? '') ?>" required/>
+          </div>
+          <div class="st-form-actions">
+            <button type="submit" class="btn btn-navy" id="saveProfileBtn"><i data-lucide="check"></i> <span id="saveProfileText">Save</span></button>
+            <a href="<?= e($profile_base) ?>" class="btn btn-outline">Cancel</a>
+          </div>
+        </form>
       </div>
 
-      <!-- STATS -->
-      <div class="stats-grid three">
-        <div class="stat-card">
-          <div class="stat-top"><div class="stat-icon"><i data-lucide="layers"></i></div></div>
-          <div class="stat-num"><?= $total_bookings ?></div>
-          <div class="stat-label">Total Bookings</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-top"><div class="stat-icon"><i data-lucide="circle-check"></i></div></div>
-          <div class="stat-num"><?= $approved_bookings ?></div>
-          <div class="stat-label">Approved</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-top"><div class="stat-icon"><i data-lucide="clock"></i></div></div>
-          <div class="stat-num"><?= $pending_bookings ?></div>
-          <div class="stat-label">Pending</div>
-        </div>
-      </div>
-
-      <!-- TABS -->
-      <div class="tabs">
-        <button type="button" class="tab active" onclick="switchTab('info')"     id="tab-info"><i data-lucide="user"></i> Personal Info</button>
-        <button type="button" class="tab"        onclick="switchTab('password')" id="tab-password"><i data-lucide="lock"></i> Change Password</button>
-        <button type="button" class="tab"        onclick="switchTab('photo')"    id="tab-photo"><i data-lucide="camera"></i> Profile Photo</button>
-      </div>
-
-      <!-- TAB: PERSONAL INFO -->
-      <div class="tab-panel active" id="panel-info">
-        <div class="form-card">
-          <div class="form-card-title">Personal Information</div>
-          <div class="form-card-sub">Update your name, email address and phone number.</div>
-          <form method="POST" id="profileForm">
-            <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
-            <input type="hidden" name="action" value="update_profile"/>
-            <div class="form-group">
-              <label for="name">Full Name <span class="req">*</span></label>
-              <div class="input-wrap">
-                <i data-lucide="user" class="input-icon"></i>
-                <input type="text" id="name" name="name"
-                  value="<?= e($user['name']) ?>" placeholder="Your full name" required/>
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label for="email">Email Address <span class="req">*</span></label>
-                <div class="input-wrap">
-                  <i data-lucide="mail" class="input-icon"></i>
-                  <input type="email" id="email" name="email"
-                    value="<?= e($user['email']) ?>" placeholder="you@example.com" required/>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="phone">WhatsApp / Phone <span class="req">*</span></label>
-                <div class="input-wrap">
-                  <i data-lucide="phone" class="input-icon"></i>
-                  <input type="tel" id="phone" name="phone"
-                    value="<?= e($user['phone'] ?? '') ?>" placeholder="+250 7XX XXX XXX" required/>
-                </div>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn-submit btn-save" id="saveProfileBtn">
-                <span id="saveProfileText">Save Changes</span> <i data-lucide="check"></i>
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <!-- TAB: CHANGE PASSWORD -->
-      <div class="tab-panel" id="panel-password">
-        <div class="form-card">
-          <div class="form-card-title">Change Password</div>
-          <div class="form-card-sub">Choose a strong password with at least 8 characters.</div>
-          <form method="POST" id="passwordForm">
-            <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
-            <input type="hidden" name="action" value="change_password"/>
-            <div class="form-group">
-              <label for="current_password">Current Password <span class="req">*</span></label>
-              <div class="input-wrap">
-                <i data-lucide="lock" class="input-icon"></i>
-                <input type="password" id="current_password" name="current_password" class="has-eye"
-                  placeholder="Enter your current password" required/>
-                <button type="button" class="eye-toggle" onclick="togglePass('current_password',this)" aria-label="Show password"><i data-lucide="eye"></i></button>
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="new_password">New Password <span class="req">*</span></label>
-              <div class="input-wrap">
-                <i data-lucide="key-round" class="input-icon"></i>
-                <input type="password" id="new_password" name="new_password" class="has-eye"
-                  placeholder="Min. 8 characters" required
-                  oninput="checkStrength(this.value)"/>
-                <button type="button" class="eye-toggle" onclick="togglePass('new_password',this)" aria-label="Show password"><i data-lucide="eye"></i></button>
-              </div>
-              <div class="strength-bar">
-                <div class="strength-seg" id="s1"></div>
-                <div class="strength-seg" id="s2"></div>
-                <div class="strength-seg" id="s3"></div>
-                <div class="strength-seg" id="s4"></div>
-              </div>
-              <span class="strength-text" id="strengthText"></span>
-            </div>
-            <div class="form-group">
-              <label for="confirm_password">Confirm New Password <span class="req">*</span></label>
-              <div class="input-wrap">
-                <i data-lucide="key-round" class="input-icon"></i>
-                <input type="password" id="confirm_password" name="confirm_password" class="has-eye"
-                  placeholder="Repeat new password" required/>
-                <button type="button" class="eye-toggle" onclick="togglePass('confirm_password',this)" aria-label="Show password"><i data-lucide="eye"></i></button>
-              </div>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn-submit btn-save" id="savePassBtn">
-                <span id="savePassText">Change Password</span> <i data-lucide="check"></i>
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <!-- TAB: PROFILE PHOTO -->
-      <div class="tab-panel" id="panel-photo">
-        <div class="form-card">
-          <div class="form-card-title">Profile Photo</div>
-          <div class="form-card-sub">Upload a clear photo so agents and workers can recognize you.</div>
-
-          <div class="current-photo">
-            <?php if($avatar_url): ?>
-              <img src="<?= $avatar_url ?>" alt="Current photo"/>
-            <?php else: ?>
-              <div class="current-initials"><?= strtoupper(substr($user['name'],0,1)) ?></div>
-            <?php endif; ?>
-            <div class="current-photo-info">
-              <strong>Current Photo</strong>
-              <span><?= $avatar_url ? 'Custom photo uploaded' : 'Using initials avatar — upload a photo!' ?></span>
+    <?php elseif ($active_tab === 'password'): ?>
+      <div class="st-card">
+        <ul class="st-hint-list">
+          <li>At least 8 characters</li>
+          <li>Must be different from your current password</li>
+        </ul>
+        <form method="POST" id="passwordForm" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
+          <input type="hidden" name="action" value="change_password"/>
+          <div class="st-form-group">
+            <label for="current_password">Current password</label>
+            <div class="st-input-wrap">
+              <input class="has-eye" type="password" id="current_password" name="current_password" required/>
+              <button type="button" class="st-eye" onclick="toggleEye('current_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
             </div>
           </div>
-
-          <form method="POST" enctype="multipart/form-data" id="photoForm">
-            <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
-            <input type="hidden" name="action" value="upload_photo"/>
-
-            <div class="photo-upload-area" id="uploadArea">
-              <input type="file" name="photo" accept="image/*" id="photoInput"
-                onchange="previewPhoto(this)"/>
-              <div class="upload-icon"><i data-lucide="upload"></i></div>
-              <div class="upload-title">Click to upload or drag &amp; drop</div>
-              <div class="upload-sub">JPG, PNG or WebP — clear face photo recommended</div>
-              <div class="upload-limit">Maximum size: 2MB</div>
+          <div class="st-form-group">
+            <label for="new_password">New password</label>
+            <div class="st-input-wrap">
+              <input class="has-eye" type="password" id="new_password" name="new_password" minlength="8" required oninput="checkStrength(this.value)"/>
+              <button type="button" class="st-eye" onclick="toggleEye('new_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
             </div>
-
-            <div class="photo-preview" id="photoPreview">
-              <img id="previewImg" src="" alt="Preview"/>
-              <p id="previewName"></p>
+            <div class="pf-strength" aria-hidden="true">
+              <i id="s1"></i><i id="s2"></i><i id="s3"></i><i id="s4"></i>
             </div>
-
-            <div class="form-actions">
-              <button type="submit" class="btn-submit btn-save" id="savePhotoBtn" style="display:none">
-                <span id="savePhotoText">Upload Photo</span> <i data-lucide="upload"></i>
-              </button>
+            <span class="pf-strength-text" id="strengthText"></span>
+          </div>
+          <div class="st-form-group">
+            <label for="confirm_password">Confirm new password</label>
+            <div class="st-input-wrap">
+              <input class="has-eye" type="password" id="confirm_password" name="confirm_password" minlength="8" required/>
+              <button type="button" class="st-eye" onclick="toggleEye('confirm_password', this)" aria-label="Show password"><i data-lucide="eye"></i></button>
             </div>
-          </form>
-        </div>
+          </div>
+          <div class="st-form-actions">
+            <button type="submit" class="btn btn-navy" id="savePassBtn"><i data-lucide="refresh-cw"></i> <span id="savePassText">Update password</span></button>
+          </div>
+        </form>
       </div>
 
-      </div><!-- /profile-wrap -->
+    <?php else: ?>
+      <div class="st-card">
+        <div class="st-group" style="margin-bottom:14px;box-shadow:none">
+          <div class="st-row" style="border-top:0;padding:0 0 12px">
+            <span class="st-av" style="width:48px;height:48px;font-size:1.1rem">
+              <?php if ($avatar_url): ?>
+                <img src="<?= e($avatar_url) ?>" alt="Current photo"/>
+              <?php else: ?>
+                <?= e($initial) ?>
+              <?php endif; ?>
+            </span>
+            <div class="st-row-body">
+              <strong>Current photo</strong>
+              <span><?= $avatar_url ? 'Custom photo uploaded' : 'Using initials — add a photo' ?></span>
+            </div>
+          </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" id="photoForm">
+          <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
+          <input type="hidden" name="action" value="upload_photo"/>
+          <div class="pf-upload" id="uploadArea">
+            <input type="file" name="photo" accept="image/*" id="photoInput" onchange="previewPhoto(this)"/>
+            <span class="st-row-icon blue" style="margin:0 auto"><i data-lucide="upload"></i></span>
+            <strong>Tap to upload</strong>
+            <span>JPG, PNG or WebP · max 2MB</span>
+          </div>
+          <div class="pf-preview" id="photoPreview">
+            <img id="previewImg" src="" alt="Preview"/>
+            <p id="previewName"></p>
+          </div>
+          <div class="st-form-actions" style="margin-top:14px">
+            <button type="submit" class="btn btn-navy" id="savePhotoBtn" style="display:none">
+              <i data-lucide="upload"></i> <span id="savePhotoText">Upload photo</span>
+            </button>
+            <a href="<?= e($profile_base) ?>" class="btn btn-outline">Cancel</a>
+          </div>
+        </form>
+      </div>
+    <?php endif; ?>
+  <?php endif; ?>
+</div>
 
 <script>
-// Tabs
-function switchTab(tab) {
-  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
-  document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.remove('active');});
-  document.getElementById('tab-'+tab).classList.add('active');
-  document.getElementById('panel-'+tab).classList.add('active');
+function toggleEye(id, btn){
+  var input = document.getElementById(id);
+  if (!input) return;
+  var show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.innerHTML = show ? '<i data-lucide="eye-off"></i>' : '<i data-lucide="eye"></i>';
+  if (window.lucide) lucide.createIcons();
 }
-
-// Auto-switch tab based on which form was submitted
-<?php if($success || $error): ?>
-  <?php
-  $action = $_POST['action'] ?? '';
-  $tab = $action === 'change_password' ? 'password' : ($action === 'upload_photo' ? 'photo' : 'info');
-  ?>
-  switchTab('<?= $tab ?>');
-<?php endif; ?>
-
-// Password toggle
-function togglePass(id,btn){
-  var i=document.getElementById(id);
-  i.type=i.type==='password'?'text':'password';
-  btn.innerHTML='<i data-lucide="'+(i.type==='password'?'eye':'eye-off')+'"></i>';
-  if(window.lucide) lucide.createIcons();
-}
-
-// Password strength
 function checkStrength(v){
-  var segs=[1,2,3,4].map(function(n){return document.getElementById('s'+n)});
-  var txt=document.getElementById('strengthText');
-  segs.forEach(function(s){s.className='strength-seg'});
-  if(!v){txt.textContent='';return;}
-  var sc=0;
-  if(v.length>=8)sc++;if(/[A-Z]/.test(v))sc++;if(/[0-9]/.test(v))sc++;if(/[^A-Za-z0-9]/.test(v))sc++;
-  var cls=['','weak','weak','fair','good'];
-  var lbl=['','Too short','Fair','Good','Strong'];
-  for(var i=0;i<sc;i++)segs[i].classList.add(cls[sc]);
-  txt.textContent=sc?'Strength: '+lbl[sc]:'';
-  txt.style.color=sc<=1?'#ef4444':sc===2?'#f59e0b':'#10b981';
+  var segs = [1,2,3,4].map(function(n){ return document.getElementById('s'+n); });
+  var txt = document.getElementById('strengthText');
+  if (!segs[0] || !txt) return;
+  segs.forEach(function(s){ s.className = ''; });
+  if (!v) { txt.textContent = ''; return; }
+  var sc = 0;
+  if (v.length >= 8) sc++;
+  if (/[A-Z]/.test(v)) sc++;
+  if (/[0-9]/.test(v)) sc++;
+  if (/[^A-Za-z0-9]/.test(v)) sc++;
+  var cls = ['', 'on-weak', 'on-weak', 'on-fair', 'on-good'];
+  var lbl = ['', 'Too short', 'Fair', 'Good', 'Strong'];
+  for (var i = 0; i < sc; i++) segs[i].className = cls[sc];
+  txt.textContent = sc ? ('Strength: ' + lbl[sc]) : '';
 }
-
-// Photo preview
 function previewPhoto(input){
-  if(!input.files||!input.files[0])return;
-  var file=input.files[0];
-  var reader=new FileReader();
-  reader.onload=function(e){
-    document.getElementById('previewImg').src=e.target.result;
-    document.getElementById('previewName').textContent=file.name+' ('+Math.round(file.size/1024)+'KB)';
-    document.getElementById('photoPreview').style.display='block';
-    document.getElementById('savePhotoBtn').style.display='inline-flex';
+  if (!input.files || !input.files[0]) return;
+  var file = input.files[0];
+  var reader = new FileReader();
+  reader.onload = function(e){
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('previewName').textContent = file.name + ' (' + Math.round(file.size/1024) + 'KB)';
+    document.getElementById('photoPreview').classList.add('is-on');
+    var btn = document.getElementById('savePhotoBtn');
+    if (btn) btn.style.display = 'inline-flex';
   };
   reader.readAsDataURL(file);
 }
-
-// Drag & drop
-var uploadArea=document.getElementById('uploadArea');
-uploadArea.addEventListener('dragover',function(e){e.preventDefault();uploadArea.classList.add('dragover');});
-uploadArea.addEventListener('dragleave',function(){uploadArea.classList.remove('dragover');});
-uploadArea.addEventListener('drop',function(e){
-  e.preventDefault();uploadArea.classList.remove('dragover');
-  var files=e.dataTransfer.files;
-  if(files.length){document.getElementById('photoInput').files=files;previewPhoto(document.getElementById('photoInput'));}
-});
-
-// Submit loading states
-document.getElementById('profileForm').addEventListener('submit',function(){
-  var btn=document.getElementById('saveProfileBtn');
-  btn.classList.add('loading');
-  document.getElementById('saveProfileText').textContent='Saving...';
-});
-document.getElementById('passwordForm').addEventListener('submit',function(){
-  var btn=document.getElementById('savePassBtn');
-  btn.classList.add('loading');
-  document.getElementById('savePassText').textContent='Changing...';
-});
-document.getElementById('photoForm').addEventListener('submit',function(){
-  var btn=document.getElementById('savePhotoBtn');
-  btn.classList.add('loading');
-  document.getElementById('savePhotoText').textContent='Uploading...';
+(function(){
+  var uploadArea = document.getElementById('uploadArea');
+  if (!uploadArea) return;
+  uploadArea.addEventListener('dragover', function(e){ e.preventDefault(); uploadArea.classList.add('is-drag'); });
+  uploadArea.addEventListener('dragleave', function(){ uploadArea.classList.remove('is-drag'); });
+  uploadArea.addEventListener('drop', function(e){
+    e.preventDefault(); uploadArea.classList.remove('is-drag');
+    var files = e.dataTransfer.files;
+    if (files.length) {
+      document.getElementById('photoInput').files = files;
+      previewPhoto(document.getElementById('photoInput'));
+    }
+  });
+})();
+['profileForm','passwordForm','photoForm'].forEach(function(id){
+  var form = document.getElementById(id);
+  if (!form) return;
+  form.addEventListener('submit', function(){
+    if (id === 'profileForm') {
+      var b = document.getElementById('saveProfileBtn');
+      if (b) { b.style.opacity = '.7'; document.getElementById('saveProfileText').textContent = 'Saving…'; }
+    } else if (id === 'passwordForm') {
+      var b2 = document.getElementById('savePassBtn');
+      if (b2) { b2.style.opacity = '.7'; document.getElementById('savePassText').textContent = 'Updating…'; }
+    } else {
+      var b3 = document.getElementById('savePhotoBtn');
+      if (b3) { b3.style.opacity = '.7'; document.getElementById('savePhotoText').textContent = 'Uploading…'; }
+    }
+  });
 });
 </script>
 <?php include '../includes/dash-end.php'; ?>

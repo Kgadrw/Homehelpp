@@ -40,7 +40,6 @@ $logo = rtrim(BASE_URL, '/') . '/Image/homehelp-logo.png';
         <h5>Platform</h5>
         <ul class="footer-links">
           <li><a href="<?= BASE_URL ?>/#services">Why Choose Us</a></li>
-          <li><a href="<?= BASE_URL ?>/#how-it-works">How It Works</a></li>
           <li><a href="<?= BASE_URL ?>/career">Career</a></li>
           <li><a href="<?= BASE_URL ?>/#faq">FAQ</a></li>
           <li><a href="<?= BASE_URL ?>/#contact">Contact</a></li>
@@ -53,8 +52,8 @@ $logo = rtrim(BASE_URL, '/') . '/Image/homehelp-logo.png';
           <li><a href="<?= BASE_URL ?>/worker-register" data-open-worker-register>Register</a></li>
           <li><a href="<?= BASE_URL ?>/login" data-open-login>Hire Login</a></li>
           <li><a href="<?= BASE_URL ?>/register" data-open-register>Hire Register</a></li>
-          <li><a href="<?= BASE_URL ?>/admin-login">Admin Login</a></li>
-          <li><a href="<?= BASE_URL ?>/staff-login">Team Login</a></li>
+          <li><a href="<?= BASE_URL ?>/admin-login" data-open-admin-login>Admin Login</a></li>
+          <li><a href="<?= BASE_URL ?>/staff-login" data-open-staff-login>Team Login</a></li>
         </ul>
       </div>
     </div>
@@ -75,7 +74,11 @@ include __DIR__ . '/worker-login-modal.php';
 include __DIR__ . '/worker-register-modal.php';
 include __DIR__ . '/client-login-modal.php';
 include __DIR__ . '/register-modal.php';
+include __DIR__ . '/admin-login-modal.php';
+include __DIR__ . '/staff-login-modal.php';
 include __DIR__ . '/book-modal.php';
+include __DIR__ . '/chatbot-widget.php';
+include __DIR__ . '/analytics-tracker.php';
 $__hh_assets = rtrim(defined('BASE_URL') ? BASE_URL : '', '/');
 ?>
 <script src="<?= htmlspecialchars($__hh_assets) ?>/assets/js/glass-select.js" defer></script>

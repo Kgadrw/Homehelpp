@@ -170,93 +170,117 @@ include '../includes/dash-head.php';
   </div>
 <?php endif; ?>
 
-<div class="page-head">
-  <div>
-    <h1>My Bookings</h1>
-    <p>Review requests assigned to you and keep clients updated.</p>
-  </div>
-</div>
+<div class="bk-page">
+  <header class="bk-hero">
+    <h1 class="bk-title">Bookings</h1>
+  </header>
 
-<div class="filter-bar">
-  <div class="filter-tabs">
-    <?php
-    $tabs = ['all'=>'All','pending'=>'Pending','under_review'=>'Under Review','approved'=>'Approved','completed'=>'Completed','rejected'=>'Rejected'];
-    foreach($tabs as $k=>$lbl):
-      $cnt = $counts[$k] ?? 0;
-      if($k!=='all' && $cnt===0) continue;
-    ?>
-      <a href="?status=<?= $k ?><?= $search ? '&search='.urlencode($search):'' ?>"
-         class="filter-tab <?= $filter===$k?'active':'' ?>">
-        <?= $lbl ?> <span class="filter-count"><?= $cnt ?></span>
-      </a>
-    <?php endforeach; ?>
+  <div class="filter-bar bk-filters">
+    <div class="filter-tabs">
+      <?php
+      $tabs = ['all'=>'All','pending'=>'Pending','under_review'=>'Under Review','approved'=>'Approved','completed'=>'Completed','rejected'=>'Rejected'];
+      foreach($tabs as $k=>$lbl):
+        $cnt = $counts[$k] ?? 0;
+        if($k!=='all' && $cnt===0) continue;
+      ?>
+        <a href="?status=<?= $k ?><?= $search ? '&search='.urlencode($search):'' ?>"
+           class="filter-tab <?= $filter===$k?'active':'' ?>">
+          <?= $lbl ?> <span class="filter-count"><?= $cnt ?></span>
+        </a>
+      <?php endforeach; ?>
+    </div>
+    <form method="GET" class="search-wrap">
+      <i data-lucide="search"></i>
+      <?php if($filter!=='all'): ?><input type="hidden" name="status" value="<?= e($filter) ?>"/><?php endif; ?>
+      <input type="text" name="search" placeholder="Search" value="<?= e($search) ?>" autocomplete="off"/>
+    </form>
   </div>
-  <form method="GET" class="search-wrap">
-    <i data-lucide="search"></i>
-    <?php if($filter!=='all'): ?><input type="hidden" name="status" value="<?= e($filter) ?>"/><?php endif; ?>
-    <input type="text" name="search" placeholder="Search client, service..." value="<?= e($search) ?>" autocomplete="off"/>
-  </form>
-</div>
 
-<div class="card">
-  <div class="table-wrap">
-    <table class="data-table" style="min-width:800px">
-      <thead>
-        <tr><th>#</th><th>Client</th><th>Service</th><th>Location</th><th>Date</th><th>Status</th><th>Actions</th></tr>
-      </thead>
-      <tbody>
-        <?php if(empty($bookings)): ?>
-          <tr><td colspan="7" class="empty-row"><i data-lucide="calendar-check"></i> No bookings assigned to you yet.</td></tr>
-        <?php else: ?>
-          <?php foreach($bookings as $b):
-            $sc = $status_config[$b['status']] ?? ['Unknown','s-pending','help-circle'];
-            $modal_data = json_encode([
-              'id'=>$b['id'],'service_name'=>$b['service_name'],'service_icon'=>$b['service_icon']?:'',
-              'status'=>$b['status'],'status_label'=>$sc[0],'status_icon'=>$sc[2],'status_class'=>$sc[1],
-              'client_name'=>$b['client_name'],'client_phone'=>$b['client_phone']??'',
-              'location'=>$b['location']??'—','district'=>$b['district']??'—',
-              'start_date'=>date('d M Y',strtotime($b['start_date'])),
-              'duration'=>$b['duration']??'—','budget'=>$b['budget']??'—',
-              'requirements'=>$b['requirements']??'','agent_notes'=>$b['agent_notes']??'',
-              'created_at'=>date('d M Y',strtotime($b['created_at'])),
-            ], JSON_HEX_QUOT|JSON_HEX_TAG);
-          ?>
+  <section class="bk-list" aria-label="Bookings table">
+    <header class="bk-list-head">
+      <h2>Assigned</h2>
+      <span><?= count($bookings) ?> shown</span>
+    </header>
+
+    <?php if(empty($bookings)): ?>
+      <div class="bk-empty">
+        <i data-lucide="calendar-x"></i>
+        <h4>No bookings</h4>
+        <p>Nothing assigned<?= $search ? ' matching “' . e($search) . '”' : ' yet' ?>.</p>
+      </div>
+    <?php else: ?>
+      <div class="bk-table-wrap">
+        <table class="bk-table">
+          <thead>
             <tr>
-              <td class="id-cell">#<?= $b['id'] ?></td>
-              <td>
-                <div class="cell-user">
-                  <div class="cell-av"><?= e(strtoupper(substr($b['client_name'],0,1))) ?></div>
-                  <div>
-                    <div class="cell-name"><?= e($b['client_name']) ?></div>
-                    <div class="cell-sub"><?= e($b['client_phone']??'') ?></div>
-                  </div>
-                </div>
-              </td>
-              <td><span class="meta-inline" style="font-size:.8rem"><?php if($b['service_icon']): ?><?= e($b['service_icon']) ?><?php else: ?><i data-lucide="home"></i><?php endif; ?> <?= e($b['service_name']) ?></span></td>
-              <td class="muted-cell" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><?= e($b['location']) ?></td>
-              <td class="date-cell"><?= date('d M Y',strtotime($b['start_date'])) ?></td>
-              <td><span class="status-pill <?= $sc[1] ?>"><i data-lucide="<?= $sc[2] ?>"></i> <?= $sc[0] ?></span></td>
-              <td>
-                <div class="actions-cell">
-                  <button class="act-btn act-view" onclick="openDetailModal(<?= htmlspecialchars($modal_data,ENT_QUOTES) ?>)"><i data-lucide="eye"></i> View</button>
-                  <?php if($b['status']==='pending'||$b['status']==='under_review'): ?>
-                    <button class="act-btn act-approve" title="Approve" onclick="openActionModal('approve',<?= $b['id'] ?>,'Approve Booking #<?= $b['id'] ?>','Optional note for the client.')"><i data-lucide="check-circle-2"></i></button>
-                    <button class="act-btn act-reject"  title="Reject"  onclick="openActionModal('reject', <?= $b['id'] ?>,'Reject Booking #<?= $b['id'] ?>','Please provide a reason.')"><i data-lucide="x-circle"></i></button>
-                  <?php endif; ?>
-                  <?php if($b['status']==='pending'): ?>
-                    <button class="act-btn act-review" title="Mark Under Review" onclick="quickAction('under_review',<?= $b['id'] ?>)"><i data-lucide="search"></i></button>
-                  <?php endif; ?>
-                  <?php if($b['status']==='approved'): ?>
-                    <button class="act-btn act-complete" title="Mark Completed" onclick="quickAction('complete',<?= $b['id'] ?>)"><i data-lucide="award"></i></button>
-                  <?php endif; ?>
-                </div>
-              </td>
+              <th class="bk-col-client">Client</th>
+              <th class="bk-col-service">Service</th>
+              <th class="bk-col-place">Location</th>
+              <th class="bk-col-date">Date</th>
+              <th class="bk-col-status">Status</th>
+              <th class="bk-col-actions"></th>
             </tr>
-          <?php endforeach; ?>
-        <?php endif; ?>
-      </tbody>
-    </table>
-  </div>
+          </thead>
+          <tbody>
+            <?php foreach($bookings as $b):
+              $sc = $status_config[$b['status']] ?? ['Unknown','s-pending','help-circle'];
+              $created_ts = strtotime($b['created_at']);
+              $day_key = date('Y-m-d', $created_ts);
+              if ($day_key === date('Y-m-d')) $date_label = date('H:i', $created_ts);
+              elseif ($day_key === date('Y-m-d', strtotime('-1 day'))) $date_label = 'Yesterday';
+              elseif (date('Y', $created_ts) === date('Y')) $date_label = date('j M', $created_ts);
+              else $date_label = date('j M Y', $created_ts);
+              $initials = strtoupper(substr(trim($b['client_name']), 0, 1));
+              $name_parts = preg_split('/\s+/', trim($b['client_name']));
+              if (count($name_parts) > 1) {
+                $initials = strtoupper(substr($name_parts[0], 0, 1) . substr(end($name_parts), 0, 1));
+              }
+              $modal_data = json_encode([
+                'id'=>$b['id'],'service_name'=>$b['service_name'],'service_icon'=>$b['service_icon']?:'',
+                'status'=>$b['status'],'status_label'=>$sc[0],'status_icon'=>$sc[2],'status_class'=>$sc[1],
+                'client_name'=>$b['client_name'],'client_phone'=>$b['client_phone']??'',
+                'location'=>$b['location']??'—','district'=>$b['district']??'—',
+                'start_date'=>date('d M Y',strtotime($b['start_date'])),
+                'duration'=>$b['duration']??'—','budget'=>$b['budget']??'—',
+                'requirements'=>$b['requirements']??'','agent_notes'=>$b['agent_notes']??'',
+                'created_at'=>date('d M Y',$created_ts),
+              ], JSON_HEX_QUOT|JSON_HEX_TAG);
+            ?>
+              <tr class="bk-tr<?= $b['status']==='pending' ? ' is-unread' : '' ?>">
+                <td class="bk-col-client">
+                  <button type="button" class="bk-cell-link bk-client" onclick="openDetailModal(<?= htmlspecialchars($modal_data,ENT_QUOTES) ?>)">
+                    <span class="bk-av"><?= e($initials) ?></span>
+                    <span class="bk-client-text">
+                      <strong><?= e($b['client_name']) ?></strong>
+                      <?php if (!empty($b['client_phone'])): ?><span><?= e($b['client_phone']) ?></span><?php endif; ?>
+                    </span>
+                  </button>
+                </td>
+                <td class="bk-col-service"><span class="bk-svc"><?= e($b['service_name']) ?></span></td>
+                <td class="bk-col-place"><span class="bk-place"><?= e($b['location'] ?: '—') ?></span></td>
+                <td class="bk-col-date"><time datetime="<?= e(date('c', $created_ts)) ?>"><?= e($date_label) ?></time></td>
+                <td class="bk-col-status">
+                  <span class="bk-status-chip <?= e($sc[1]) ?>"><?= e($sc[0]) ?></span>
+                </td>
+                <td class="bk-col-actions">
+                  <div class="bk-actions">
+                    <button type="button" class="bk-icon-btn view" title="View" onclick="openDetailModal(<?= htmlspecialchars($modal_data,ENT_QUOTES) ?>)"><i data-lucide="eye"></i></button>
+                    <?php if($b['status']==='pending'||$b['status']==='under_review'): ?>
+                      <button type="button" class="bk-icon-btn ok" title="Approve" onclick="openActionModal('approve',<?= (int)$b['id'] ?>,'Approve Booking #<?= (int)$b['id'] ?>','Optional note for the client.')"><i data-lucide="check"></i></button>
+                      <button type="button" class="bk-icon-btn no" title="Reject" onclick="openActionModal('reject',<?= (int)$b['id'] ?>,'Reject Booking #<?= (int)$b['id'] ?>','Please provide a reason.')"><i data-lucide="x"></i></button>
+                    <?php endif; ?>
+                    <?php if($b['status']==='approved'): ?>
+                      <button type="button" class="bk-icon-btn ok" title="Complete" onclick="quickAction('complete',<?= (int)$b['id'] ?>)"><i data-lucide="check"></i></button>
+                    <?php endif; ?>
+                  </div>
+                </td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    <?php endif; ?>
+  </section>
 </div>
 
 <script>

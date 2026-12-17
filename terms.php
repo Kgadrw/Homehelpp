@@ -9,8 +9,6 @@ require_once 'config/config.php';
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <?php include __DIR__ . '/includes/seo-meta.php'; ?>
 <title>Terms of Service | Home Help Rwanda</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/public.css">
 </head>

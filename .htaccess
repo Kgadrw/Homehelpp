@@ -1,8 +1,82 @@
-# Pin this account to CloudLinux alt-php 8.3 (matches Select PHP Version).
-# If the site shows PHP 8.0, this handler was missing and LiteSpeed used system PHP.
-<IfModule mime_module>
-  AddHandler application/x-httpd-alt-php83 .php .php8 .phtml
+# Home Help — Apache / LiteSpeed
+# PHP version: use cPanel → Select PHP Version (8.2+) + mysqlnd / nd_mysqli.
+# Do NOT AddHandler alt-phpXX here — that bypasses CloudLinux extensions.
+
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteBase /
+
+# Real files and folders (css, images, uploads)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+RewriteRule ^find-worker/?$ find-worker.php [L,QSA]
+RewriteRule ^career/?$ career.php [L,QSA]
+RewriteRule ^login/?$ auth/login.php [L,QSA]
+RewriteRule ^client-login-api/?$ auth/client-login-api.php [L,QSA]
+RewriteRule ^register/?$ auth/register.php [L,QSA]
+RewriteRule ^register-account/?$ auth/register-account.php [L,QSA]
+RewriteRule ^book-request/?$ auth/book-request.php [L,QSA]
+RewriteRule ^chatbot-api/?$ api/chatbot-api.php [L,QSA]
+RewriteRule ^analytics-api/?$ api/analytics-api.php [L,QSA]
+RewriteRule ^worker-login/?$ auth/workerlogin.php [L,QSA]
+RewriteRule ^worker-login-api/?$ auth/worker-login-api.php [L,QSA]
+RewriteRule ^worker-register/?$ auth/workerregister.php [L,QSA]
+RewriteRule ^worker-register-api/?$ auth/worker-register-api.php [L,QSA]
+RewriteRule ^staff-login/?$ auth/adminlogin.php [L,QSA]
+RewriteRule ^admin-login/?$ auth/adminlogin.php [L,QSA]
+RewriteRule ^admin-login-api/?$ auth/admin-login-api.php [L,QSA]
+RewriteRule ^admin/?$ admin/dashboard.php [L,QSA]
+RewriteRule ^admin/messages/?$ admin/messages.php [L,QSA]
+RewriteRule ^admin/bookings/?$ admin/bookings.php [L,QSA]
+RewriteRule ^admin/applications/?$ admin/applications.php [L,QSA]
+RewriteRule ^admin/users/?$ admin/users.php [L,QSA]
+RewriteRule ^admin/services/?$ admin/services.php [L,QSA]
+RewriteRule ^admin/team/?$ admin/team.php [L,QSA]
+RewriteRule ^admin/reports/?$ admin/reports.php [L,QSA]
+RewriteRule ^admin/usage/?$ admin/usage.php [L,QSA]
+RewriteRule ^agent/?$ agent/dashboard.php [L,QSA]
+RewriteRule ^agent/bookings/?$ agent/bookings.php [L,QSA]
+RewriteRule ^agent/applications/?$ agent/applications.php [L,QSA]
+RewriteRule ^agent/reports/?$ agent/reports.php [L,QSA]
+RewriteRule ^dashboard/?$ client/dashboard.php [L,QSA]
+RewriteRule ^book/?$ client/book-service.php [L,QSA]
+RewriteRule ^my-bookings/?$ client/my-bookings.php [L,QSA]
+RewriteRule ^profile/?$ client/profile.php [L,QSA]
+RewriteRule ^settings/?$ settings.php [L,QSA]
+RewriteRule ^provider-dashboard/?$ provider/dashboard.php [L,QSA]
+RewriteRule ^apply/?$ provider/apply.php [L,QSA]
+RewriteRule ^my-applications/?$ provider/my-applications.php [L,QSA]
+RewriteRule ^reset-password/?$ auth/resetpassword.php [L,QSA]
+RewriteRule ^logout/?$ auth/logout.php [L,QSA]
+RewriteRule ^google-login/?$ auth/google-callback.php [L,QSA]
+RewriteRule ^privacy/?$ privacy.php [L,QSA]
+RewriteRule ^terms/?$ terms.php [L,QSA]
+RewriteRule ^home-cleaning/?$ home-cleaning.php [L,QSA]
+RewriteRule ^housekeeping/?$ housekeeping.php [L,QSA]
+RewriteRule ^home-chef/?$ home-chef.php [L,QSA]
+RewriteRule ^nanny/?$ nanny.php [L,QSA]
+RewriteRule ^caregiver/?$ caregiver.php [L,QSA]
+RewriteRule ^laundry/?$ laundry.php [L,QSA]
+RewriteRule ^office-cleaning/?$ office-cleaning.php [L,QSA]
 </IfModule>
-<IfModule lsapi_module>
-  AddHandler application/x-httpd-alt-php83 .php .php8 .phtml
+
+# Long-cache static assets
+<IfModule mod_headers.c>
+  <FilesMatch "\.(css|js|mjs|png|jpe?g|gif|webp|svg|ico|woff2?|ttf)$">
+    Header set Cache-Control "public, max-age=604800, immutable"
+  </FilesMatch>
+</IfModule>
+
+# Block access to env / composer / git
+<FilesMatch "^\.env">
+  Require all denied
+</FilesMatch>
+<IfModule mod_authz_core.c>
+  <FilesMatch "(^\.gitignore|composer\.(json|lock)|package(-lock)?\.json)$">
+    Require all denied
+  </FilesMatch>
 </IfModule>

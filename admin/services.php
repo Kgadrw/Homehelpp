@@ -20,7 +20,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$name) {
             flashSet('error', 'Service name is required.');
         } else {
-            // Check duplicate
             $chk = $conn->prepare("SELECT id FROM services WHERE name = ?");
             $chk->bind_param('s', $name); $chk->execute();
             if ($chk->get_result()->num_rows > 0) {
@@ -64,7 +63,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'delete') {
         $id = (int)($_POST['service_id'] ?? 0);
         if ($id) {
-            // Check if any bookings use this service
             $chk = $conn->prepare("SELECT COUNT(*) FROM bookings WHERE service_id=?");
             $chk->bind_param('i', $id); $chk->execute();
             $used = $chk->get_result()->fetch_row()[0];
@@ -90,7 +88,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect(BASE_URL . '/admin/services');
 }
 
-// ── FETCH SERVICES ────────────────────────────────────────────
 $services = $conn->query("
     SELECT s.*,
            COUNT(b.id) AS booking_count
@@ -106,18 +103,16 @@ $notif_count = unreadNotifCount();
 $lucide_options = serviceIconOptions();
 $default_icon   = 'sparkles';
 
-// ── SHELL ─────────────────────────────────────────────────────
 $page_title   = 'Services';
 $page_heading = 'Services';
 $dash_role    = 'admin';
-$dash_page    = 'services';
+$dash_page    = 'settings';
 $user_name    = $admin_name;
 include '../includes/dash-head.php';
 ?>
 </head>
 <body>
 
-<!-- DELETE CONFIRM MODAL -->
 <div class="modal-overlay" id="deleteModal">
   <div class="modal">
     <h3>Delete Service?</h3>
@@ -129,7 +124,6 @@ include '../includes/dash-head.php';
   </div>
 </div>
 
-<!-- Hidden forms -->
 <form method="POST" id="toggleForm" style="display:none">
   <input type="hidden" name="csrf_token"  value="<?= generateCSRFToken() ?>"/>
   <input type="hidden" name="action"      value="toggle"/>
@@ -150,128 +144,102 @@ include '../includes/dash-head.php';
   </div>
 <?php endif; ?>
 
-<div class="page-head">
-  <div>
-    <h1>Manage Services</h1>
-    <p>Create, edit, reorder and enable the services offered to clients.</p>
-  </div>
-  <button type="button" class="btn btn-navy" onclick="resetForm()"><i data-lucide="plus"></i> Add Service</button>
-</div>
+<div class="st-page sv-page">
+  <a class="st-back" href="<?= e(BASE_URL . '/settings') ?>"><i data-lucide="chevron-left"></i> Settings</a>
 
-<div class="two-col side">
+  <header class="st-hero st-hero-row">
+    <div>
+      <h1 class="st-title">Services</h1>
+    </div>
+    <button type="button" class="btn btn-navy" onclick="resetForm()"><i data-lucide="plus"></i> Add</button>
+  </header>
 
-  <!-- LEFT: SERVICE TABLE -->
-  <div>
-    <div class="card">
-      <div class="table-wrap">
-        <table class="data-table" id="servicesList" style="min-width:640px">
-          <thead>
-            <tr>
-              <th style="width:36px"></th>
-              <th>Service</th>
-              <th>Bookings</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <?php if (empty($services)): ?>
-              <tr><td colspan="5" class="empty-row"><i data-lucide="layers"></i> No services yet. Add your first service using the form.</td></tr>
-            <?php else: ?>
-              <?php foreach ($services as $svc):
-                $svc_icon = serviceLucideIcon($svc['icon'] ?? '', $svc['name'] ?? '');
-              ?>
-                <tr class="service-row <?= $svc['status']==='inactive' ? 'row-inactive' : '' ?>" data-id="<?= $svc['id'] ?>" draggable="true">
-                  <td><span class="drag-handle" title="Drag to reorder"><i data-lucide="grip-vertical"></i></span></td>
-                  <td>
-                    <div class="cell-user">
-                      <div class="cell-av svc-av"><i data-lucide="<?= e($svc_icon) ?>"></i></div>
-                      <div>
-                        <div class="cell-name"><?= e($svc['name']) ?></div>
-                        <div class="cell-sub trunc"><?= e($svc['description'] ?: 'No description') ?></div>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="num-strong text-navy"><?= (int)$svc['booking_count'] ?></td>
-                  <td>
-                    <span class="status-pill <?= $svc['status']==='active' ? 's-approved' : 's-rejected' ?>">
-                      <i data-lucide="<?= $svc['status']==='active' ? 'check-circle-2' : 'pause-circle' ?>"></i>
-                      <?= $svc['status']==='active' ? 'Active' : 'Inactive' ?>
-                    </span>
-                  </td>
-                  <td>
-                    <div class="actions-cell">
-                      <button class="act-btn act-edit"
-                        onclick="loadEdit(<?= $svc['id'] ?>, '<?= e(addslashes($svc['name'])) ?>', '<?= e(addslashes($svc['description']??'')) ?>', '<?= e($svc_icon) ?>')">
-                        <i data-lucide="pencil"></i> Edit
-                      </button>
-                      <?php if ($svc['status']==='active'): ?>
-                        <button class="act-btn act-toggle-on" onclick="toggleService(<?= $svc['id'] ?>)"><i data-lucide="pause"></i> Disable</button>
-                      <?php else: ?>
-                        <button class="act-btn act-toggle-off" onclick="toggleService(<?= $svc['id'] ?>)"><i data-lucide="play"></i> Enable</button>
-                      <?php endif; ?>
-                      <?php if ((int)$svc['booking_count'] === 0): ?>
-                        <button class="act-btn act-delete" title="Delete service" onclick="askDelete(<?= $svc['id'] ?>, '<?= e(addslashes($svc['name'])) ?>')"><i data-lucide="trash-2"></i></button>
-                      <?php endif; ?>
-                    </div>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            <?php endif; ?>
-          </tbody>
-        </table>
+  <div class="tm-layout">
+    <div>
+      <p class="st-section-label"><?= count($services) ?> service<?= count($services)!==1?'s':'' ?> · drag to reorder</p>
+      <div class="st-group" id="servicesList">
+        <?php if (empty($services)): ?>
+          <div class="st-empty">
+            <i data-lucide="layers"></i>
+            <h4>No services yet</h4>
+            <p>Add your first service with the form.</p>
+          </div>
+        <?php else: ?>
+          <?php foreach ($services as $svc):
+            $svc_icon = serviceLucideIcon($svc['icon'] ?? '', $svc['name'] ?? '');
+            $is_active = $svc['status'] === 'active';
+          ?>
+            <div class="sv-row<?= $is_active ? '' : ' is-inactive' ?>" data-id="<?= (int)$svc['id'] ?>" draggable="true">
+              <span class="sv-drag" title="Drag to reorder"><i data-lucide="grip-vertical"></i></span>
+              <span class="sv-ico"><i data-lucide="<?= e($svc_icon) ?>"></i></span>
+              <div class="tm-body">
+                <strong><?= e($svc['name']) ?></strong>
+                <span><?= e($svc['description'] ?: 'No description') ?></span>
+                <em><?= (int)$svc['booking_count'] ?> booking<?= (int)$svc['booking_count']!==1?'s':'' ?></em>
+              </div>
+              <span class="tm-status <?= $is_active ? 'on' : 'off' ?>"><?= $is_active ? 'Active' : 'Off' ?></span>
+              <div class="tm-actions">
+                <button type="button" class="tm-act" title="Edit"
+                  onclick="loadEdit(<?= (int)$svc['id'] ?>, '<?= e(addslashes($svc['name'])) ?>', '<?= e(addslashes($svc['description']??'')) ?>', '<?= e($svc_icon) ?>')">
+                  <i data-lucide="pencil"></i>
+                </button>
+                <button type="button" class="tm-act" title="<?= $is_active ? 'Disable' : 'Enable' ?>"
+                  onclick="toggleService(<?= (int)$svc['id'] ?>)">
+                  <i data-lucide="<?= $is_active ? 'pause' : 'play' ?>"></i>
+                </button>
+                <?php if ((int)$svc['booking_count'] === 0): ?>
+                  <button type="button" class="tm-act danger" title="Delete"
+                    onclick="askDelete(<?= (int)$svc['id'] ?>, '<?= e(addslashes($svc['name'])) ?>')">
+                    <i data-lucide="trash-2"></i>
+                  </button>
+                <?php endif; ?>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
       </div>
     </div>
-    <?php if (!empty($services)): ?>
-      <p class="table-note">Drag rows to reorder services on the homepage · <?= count($services) ?> service<?= count($services)!==1?'s':'' ?></p>
-    <?php endif; ?>
-  </div>
 
-  <!-- RIGHT: ADD / EDIT FORM -->
-  <div class="card form-card" id="formCard">
-    <div class="card-header">
-      <span class="card-title" id="formCardTitle">Add New Service</span>
-    </div>
-    <div class="form-card-body">
+    <aside class="st-card tm-form-card" id="formCard">
+      <h2 class="tm-form-title" id="formCardTitle">New Service</h2>
+      <p class="tm-form-sub">Shown to clients on the booking form.</p>
       <form method="POST" id="serviceForm">
         <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
         <input type="hidden" name="action"     id="formAction" value="create"/>
         <input type="hidden" name="service_id" id="formServiceId" value=""/>
 
-        <div class="form-group">
+        <div class="st-form-group">
           <label>Icon</label>
-          <div class="icon-preview" id="iconPreview"><i data-lucide="<?= e($default_icon) ?>"></i></div>
+          <div class="sv-icon-preview" id="iconPreview"><i data-lucide="<?= e($default_icon) ?>"></i></div>
           <input type="hidden" name="icon" id="iconInput" value="<?= e($default_icon) ?>"/>
-          <div class="icon-picker" id="iconPicker">
+          <div class="sv-icon-picker" id="iconPicker">
             <?php foreach ($lucide_options as $key => $label): ?>
-              <button type="button" class="icon-opt <?= $key === $default_icon ? 'selected' : '' ?>"
+              <button type="button" class="sv-icon-opt <?= $key === $default_icon ? 'selected' : '' ?>"
                 data-icon="<?= e($key) ?>" title="<?= e($label) ?>"
                 onclick="selectIcon('<?= e($key) ?>', this)">
                 <i data-lucide="<?= e($key) ?>"></i>
               </button>
             <?php endforeach; ?>
           </div>
-          <span class="hint-text">Pick a Lucide icon that matches the service.</span>
         </div>
 
-        <div class="form-group">
-          <label for="svcName">Service Name <span class="req">*</span></label>
+        <div class="st-form-group">
+          <label for="svcName">Name</label>
           <input type="text" id="svcName" name="name" placeholder="e.g. Nanny" required/>
         </div>
 
-        <div class="form-group">
+        <div class="st-form-group">
           <label for="svcDesc">Description</label>
-          <textarea id="svcDesc" name="description" placeholder="Brief description shown to clients..."></textarea>
+          <textarea id="svcDesc" name="description" rows="3" placeholder="Brief description shown to clients..."></textarea>
         </div>
 
-        <div class="form-actions">
-          <button type="submit" class="btn-submit" id="submitBtn"><i data-lucide="plus"></i> <span>Create Service</span></button>
+        <div class="st-form-actions">
+          <button type="submit" class="btn btn-navy" id="submitBtn"><i data-lucide="plus"></i> <span>Create</span></button>
           <button type="button" class="btn btn-outline" onclick="resetForm()">Reset</button>
         </div>
       </form>
-    </div>
+    </aside>
   </div>
-
 </div>
 
 <script>
@@ -280,22 +248,18 @@ function setSubmitLabel(iconName, text){
   b.innerHTML = '<i data-lucide="' + iconName + '"></i> <span>' + text + '</span>';
   if (window.lucide) lucide.createIcons();
 }
-
 function selectIcon(name, btn){
   if(!name) return;
   document.getElementById('iconInput').value = name;
-  var preview = document.getElementById('iconPreview');
-  preview.innerHTML = '<i data-lucide="' + name + '"></i>';
-  document.querySelectorAll('.icon-opt').forEach(function(b){ b.classList.remove('selected'); });
-  if(btn) {
-    btn.classList.add('selected');
-  } else {
-    var match = document.querySelector('.icon-opt[data-icon="' + name + '"]');
+  document.getElementById('iconPreview').innerHTML = '<i data-lucide="' + name + '"></i>';
+  document.querySelectorAll('.sv-icon-opt').forEach(function(b){ b.classList.remove('selected'); });
+  if(btn) btn.classList.add('selected');
+  else {
+    var match = document.querySelector('.sv-icon-opt[data-icon="' + name + '"]');
     if(match) match.classList.add('selected');
   }
   if (window.lucide) lucide.createIcons();
 }
-
 function loadEdit(id, name, desc, icon){
   document.getElementById('formAction').value    = 'edit';
   document.getElementById('formServiceId').value = id;
@@ -303,26 +267,21 @@ function loadEdit(id, name, desc, icon){
   document.getElementById('svcDesc').value        = desc;
   selectIcon(icon || '<?= e($default_icon) ?>', null);
   document.getElementById('formCardTitle').textContent = 'Edit Service';
-  setSubmitLabel('save', 'Save Changes');
+  setSubmitLabel('check', 'Save');
   document.getElementById('formCard').scrollIntoView({behavior:'smooth', block:'nearest'});
 }
-
 function resetForm(){
   document.getElementById('formAction').value    = 'create';
   document.getElementById('formServiceId').value = '';
   document.getElementById('serviceForm').reset();
-  selectIcon('<?= e($default_icon) ?>', document.querySelector('.icon-opt[data-icon="<?= e($default_icon) ?>"]'));
-  document.getElementById('formCardTitle').textContent = 'Add New Service';
-  setSubmitLabel('plus', 'Create Service');
+  selectIcon('<?= e($default_icon) ?>', document.querySelector('.sv-icon-opt[data-icon="<?= e($default_icon) ?>"]'));
+  document.getElementById('formCardTitle').textContent = 'New Service';
+  setSubmitLabel('plus', 'Create');
 }
-
-// Toggle service
 function toggleService(id){
   document.getElementById('toggleId').value = id;
   document.getElementById('toggleForm').submit();
 }
-
-// Delete
 var _delId = 0;
 function askDelete(id, name){
   _delId = id;
@@ -341,12 +300,11 @@ function confirmDelete(){
 }
 document.getElementById('deleteModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
 
-// Drag rows to reorder
-var list = document.querySelector('#servicesList tbody');
+var list = document.getElementById('servicesList');
 if(list){
   var dragging = null;
   list.addEventListener('dragstart',function(e){
-    dragging = e.target.closest('.service-row');
+    dragging = e.target.closest('.sv-row');
     if(!dragging) return;
     setTimeout(function(){ if(dragging) dragging.style.opacity='0.4'; },0);
   });
@@ -357,7 +315,7 @@ if(list){
   });
   list.addEventListener('dragover',function(e){
     e.preventDefault();
-    var over = e.target.closest('.service-row');
+    var over = e.target.closest('.sv-row');
     if(over && over !== dragging){
       var rect = over.getBoundingClientRect();
       var mid  = rect.top + rect.height/2;
@@ -365,9 +323,9 @@ if(list){
       else list.insertBefore(dragging, over.nextSibling);
     }
   });
-
   function saveOrder(){
-    var ids = Array.from(list.querySelectorAll('.service-row')).map(function(c){ return c.dataset.id; });
+    var ids = Array.from(list.querySelectorAll('.sv-row')).map(function(c){ return c.dataset.id; });
+    if(!ids.length) return;
     fetch('', {
       method:'POST',
       headers:{'Content-Type':'application/x-www-form-urlencoded'},

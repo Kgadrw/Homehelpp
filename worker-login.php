@@ -1,3 +1,2 @@
 <?php
-header('Location: /auth/workerlogin.php');
-exit;
+require_once __DIR__ . '/auth/workerlogin.php';
