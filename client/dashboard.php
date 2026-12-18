@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('client');
 
@@ -68,7 +68,7 @@ if (!function_exists('svc_lucide_icon')) {
 }
 
 $page_title    = 'Dashboard';
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 <style>
 .success-banner{background:var(--success-bg);border:none;border-radius:var(--radius);padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:14px;animation:slideDown .35s ease both;backdrop-filter:blur(14px)}
@@ -89,7 +89,7 @@ $dash_page     = 'dashboard';
 $page_heading  = 'Dashboard';
 $user_name     = $_SESSION['user_name'];
 $badge_pending = (int)$pending;
-include '../includes/dash-sidebar.php';
+include __DIR__ . '/../includes/dash-sidebar.php';
 ?>
 
       <?php if($flash): ?>
@@ -206,7 +206,7 @@ include '../includes/dash-sidebar.php';
 
         <?php
           $nt_empty_copy = 'Updates about your bookings will show up here.';
-          include '../includes/dash-notifications.php';
+          include __DIR__ . '/../includes/dash-notifications.php';
         ?>
       </div>
 
@@ -225,4 +225,4 @@ function dismissSuccess(){
   if(el) setTimeout(dismissSuccess, 8000);
 })();
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

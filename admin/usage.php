@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('admin');
 
@@ -209,11 +209,11 @@ $page_sub     = 'Analytics from consented visitors';
 $dash_role    = 'admin';
 $dash_page    = 'usage';
 $user_name    = $admin_name;
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <section class="ba-analytics ba-apple" id="usageAnalytics" aria-label="Usage analytics">
   <div class="ba-head">
@@ -443,4 +443,4 @@ include '../includes/dash-head.php';
   });
 })();
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

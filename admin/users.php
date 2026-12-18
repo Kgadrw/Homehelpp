@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('admin');
 
@@ -102,7 +102,7 @@ $page_heading = 'Users';
 $dash_role    = 'admin';
 $dash_page    = 'users';
 $user_name    = $admin_name;
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
@@ -127,7 +127,7 @@ include '../includes/dash-head.php';
   <input type="hidden" name="new_role" id="formNewRole" value=""/>
 </form>
 
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <?php if($flash): ?>
   <div class="flash flash-<?= e($flash['type']) ?>">
@@ -299,4 +299,4 @@ function confirmDelete(){
 }
 document.getElementById('deleteModal').addEventListener('click',function(e){if(e.target===this)closeDeleteModal();});
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

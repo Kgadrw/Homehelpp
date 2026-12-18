@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 // Allow both client and provider
 if(!isLoggedIn() || !in_array($_SESSION['user_role'] ?? '', ['client','provider'])) { redirect(BASE_URL . '/login'); }
@@ -144,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $page_title = 'My Profile';
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
@@ -153,7 +153,7 @@ $dash_role    = $is_provider ? 'provider' : 'client';
 $dash_page    = 'profile';
 $page_heading = 'My Profile';
 $user_name    = $_SESSION['user_name'];
-include '../includes/dash-sidebar.php';
+include __DIR__ . '/../includes/dash-sidebar.php';
 
 $role_label = $is_provider ? 'Job Seeker' : 'Client';
 $initial    = strtoupper(substr(trim($user['name']), 0, 1));
@@ -435,4 +435,4 @@ function previewPhoto(input){
   });
 });
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

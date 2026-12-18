@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('admin');
 
@@ -216,11 +216,11 @@ $page_heading = 'Reports';
 $dash_role    = 'admin';
 $dash_page    = 'reports';
 $user_name    = $admin_name;
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <div class="rp-page">
   <header class="rp-hero">
@@ -570,4 +570,4 @@ include '../includes/dash-head.php';
   });
 })();
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

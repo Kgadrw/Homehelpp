@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 // ── GOOGLE OAUTH CONFIG ───────────────────────────────────────
 // Credentials live in project-root .env (gitignored).

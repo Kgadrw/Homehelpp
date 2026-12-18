@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('provider');
 
@@ -70,7 +70,7 @@ $dash_page     = 'dashboard';
 $page_heading  = 'My Dashboard';
 $badge_pending = (int)$stats['pending'];
 ?>
-<?php include '../includes/dash-head.php'; ?>
+<?php include __DIR__ . '/../includes/dash-head.php'; ?>
 <style>
 .stats-grid.cols-3{grid-template-columns:repeat(3,1fr)}
 .quick-actions.cols-2{grid-template-columns:repeat(2,1fr)}
@@ -96,7 +96,7 @@ $badge_pending = (int)$stats['pending'];
 </style>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <?php if($flash): ?>
   <div class="flash flash-<?= ($flash['type'] ?? 'success') === 'error' ? 'error' : 'success' ?>">
@@ -169,7 +169,7 @@ $badge_pending = (int)$stats['pending'];
 
 <?php
   $nt_empty_copy = 'Updates about your applications will show up here.';
-  include '../includes/dash-notifications.php';
+  include __DIR__ . '/../includes/dash-notifications.php';
 ?>
 
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

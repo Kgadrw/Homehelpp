@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('provider');
 
@@ -159,10 +159,10 @@ $topbar_action_href  = BASE_URL . '/my-applications';
 $topbar_action_label = 'My Applications';
 $topbar_action_icon  = 'folder';
 ?>
-<?php include '../includes/dash-head.php'; ?>
+<?php include __DIR__ . '/../includes/dash-head.php'; ?>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <div class="ap-page bs-page">
   <header class="bk-hero">
@@ -559,4 +559,4 @@ if(applyForm){
 }
 </script>
 
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

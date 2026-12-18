@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('admin');
 
@@ -176,11 +176,11 @@ $dash_role    = 'admin';
 $dash_page    = 'messages';
 $user_name    = $admin_name;
 $content_class = 'content content-chat';
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <form method="POST" id="msgActionForm" style="display:none">
   <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>"/>
@@ -483,4 +483,4 @@ include '../includes/dash-head.php';
   openThread(startIndex);
 })();
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

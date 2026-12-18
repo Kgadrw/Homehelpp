@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('client');
 
@@ -93,7 +93,7 @@ if (!function_exists('svc_lucide_icon')) {
 }
 
 $page_title = 'My Bookings';
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 <style>
 /* Modal-only styles (list UI uses shared bk-* from dash.css) */
@@ -144,7 +144,7 @@ $badge_pending = (int)($counts['pending'] ?? 0);
 $topbar_action_href  = BASE_URL . '/book';
 $topbar_action_label = 'New Booking';
 $topbar_action_icon  = 'plus';
-include '../includes/dash-sidebar.php';
+include __DIR__ . '/../includes/dash-sidebar.php';
 ?>
 
       <!-- CANCEL MODAL -->
@@ -499,4 +499,4 @@ function handleOverlay(e){
   if(e.target===document.getElementById('detailModal')) closeDetailModal();
 }
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

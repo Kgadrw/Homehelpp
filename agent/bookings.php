@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('agent');
 
@@ -87,7 +87,7 @@ $page_heading   = 'My Bookings';
 $dash_role      = 'agent';
 $dash_page      = 'bookings';
 $badge_bookings = $counts['pending'] ?? 0;
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
@@ -161,7 +161,7 @@ include '../includes/dash-head.php';
   <input type="hidden" name="notes"      id="formNotes"     value=""/>
 </form>
 
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <?php if($flash): ?>
   <div class="flash flash-<?= e($flash['type']) ?>">
@@ -349,4 +349,4 @@ function openDetailModal(d){
 function closeDetailModal(){document.getElementById('detailModal').classList.remove('open');document.body.style.overflow='';}
 function handleDetailOverlay(e){if(e.target===document.getElementById('detailModal'))closeDetailModal();}
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

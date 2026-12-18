@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('admin');
 
@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($r) logNotification($r['provider_id'], 'application_approved', 'Congratulations! Your job application has been approved. Our team will contact you shortly.');
 
             // ── EMAIL THE APPLICANT ────────────────────────────
-            require_once '../includes/mailer.php';
+            require_once __DIR__ . '/../includes/mailer.php';
             $info = $conn->query("
                 SELECT ja.id, s.name AS service_name,
                        u.name AS applicant_name, u.email AS applicant_email
@@ -118,7 +118,7 @@ $page_heading = 'Job Applications';
 $dash_role    = 'admin';
 $dash_page    = 'applications';
 $user_name    = $admin_name;
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
@@ -210,7 +210,7 @@ include '../includes/dash-head.php';
 </form>
 <?php endforeach; ?>
 
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <?php if($flash): ?>
   <div class="flash flash-<?= e($flash['type']) ?>">
@@ -430,4 +430,4 @@ function openDetailModal(d){
 function closeDetailModal(){document.getElementById('detailModal').classList.remove('open');document.body.style.overflow='';}
 function handleDetailOverlay(e){if(e.target===document.getElementById('detailModal'))closeDetailModal();}
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

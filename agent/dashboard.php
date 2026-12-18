@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('agent');
 
@@ -75,11 +75,11 @@ $dash_role     = 'agent';
 $dash_page     = 'dashboard';
 $badge_bookings = $pending_bookings;
 $badge_apps     = $pending_apps;
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <?php if($flash): ?>
   <div class="flash flash-<?= e($flash['type']) ?>">
@@ -173,7 +173,7 @@ include '../includes/dash-head.php';
 
 <?php
   $nt_empty_copy = 'Assignment updates will show up here.';
-  include '../includes/dash-notifications.php';
+  include __DIR__ . '/../includes/dash-notifications.php';
 ?>
 
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

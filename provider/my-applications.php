@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('provider');
 
@@ -77,7 +77,7 @@ $topbar_action_href  = BASE_URL . '/apply';
 $topbar_action_label = 'New Application';
 $topbar_action_icon  = 'plus';
 ?>
-<?php include '../includes/dash-head.php'; ?>
+<?php include __DIR__ . '/../includes/dash-head.php'; ?>
 <style>
 /* Modal-only styles (list UI uses shared bk-* from dash.css) */
 .modal-box{background:var(--surface);border-radius:18px;max-width:560px;width:100%;box-shadow:0 24px 80px rgba(0,0,0,.22);overflow:hidden;max-height:90vh;display:flex;flex-direction:column;color:var(--text)}
@@ -108,7 +108,7 @@ $topbar_action_icon  = 'plus';
 </style>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <?php if($flash): ?>
   <div class="flash flash-<?= $flash['type']==='success' ? 'success' : 'error' ?>">
@@ -335,4 +335,4 @@ function handleOverlayClick(e){
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeModal(); });
 </script>
 
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

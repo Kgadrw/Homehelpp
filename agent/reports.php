@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('agent');
 
@@ -50,11 +50,11 @@ $page_title   = 'My Reports';
 $page_heading = 'My Reports';
 $dash_role    = 'agent';
 $dash_page    = 'reports';
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <header class="page-head">
   <div>
@@ -156,4 +156,4 @@ include '../includes/dash-head.php';
   </div>
 </div>
 
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

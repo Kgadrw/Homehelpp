@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('admin');
 
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($booking_id) {
         // ── LOAD MAILER ───────────────────────────────────────
         if (!function_exists('sendBookingEmail')) {
-            require_once '../includes/mailer.php';
+            require_once __DIR__ . '/../includes/mailer.php';
         }
         // ── FETCH BOOKING + CLIENT INFO FOR ALL ACTIONS ───────
         $info = $conn->query("
@@ -177,7 +177,7 @@ if ($view_id > 0) {
     // Opening a pending booking moves it to under review
     if ($view_booking && $view_booking['status'] === 'pending') {
         if (!function_exists('sendBookingEmail')) {
-            require_once '../includes/mailer.php';
+            require_once __DIR__ . '/../includes/mailer.php';
         }
         $stmt = $conn->prepare("UPDATE bookings SET status='under_review' WHERE id=? AND status='pending'");
         $stmt->bind_param('i', $view_id);
@@ -247,7 +247,7 @@ $page_heading = 'Bookings';
 $dash_role    = 'admin';
 $dash_page    = 'bookings';
 $user_name    = $admin_name;
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 ?>
 </head>
 <body>
@@ -284,7 +284,7 @@ foreach ($assign_ids as $b): ?>
 </form>
 <?php endforeach; ?>
 
-<?php include '../includes/dash-sidebar.php'; ?>
+<?php include __DIR__ . '/../includes/dash-sidebar.php'; ?>
 
 <?php if ($flash): ?>
   <div class="flash flash-<?= e($flash['type']) ?>">
@@ -617,4 +617,4 @@ document.getElementById('actionModal').addEventListener('click',function(e){
   if(e.target===this) closeActionModal();
 });
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>

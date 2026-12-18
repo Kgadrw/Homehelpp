@@ -1,6 +1,6 @@
-<?php
-require_once '../config/db.php';
-require_once '../config/config.php';
+﻿<?php
+require_once __DIR__ . '/../config/db.php';
+require_once __DIR__ . '/../config/config.php';
 
 requireRole('client');
 
@@ -146,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['wizard_submit'])) {
                 'Your booking has been submitted! Our team will review it shortly.');
 
             // ── EMAIL NOTIFICATION ────────────────────────────
-            require_once '../includes/mailer.php';
+            require_once __DIR__ . '/../includes/mailer.php';
             $email_data = [
                 'service_name'     => $service_name,
                 'user_name'        => $name,
@@ -225,7 +225,7 @@ if (!function_exists('svc_lucide_icon')) {
 }
 
 $page_title = 'Book a Service';
-include '../includes/dash-head.php';
+include __DIR__ . '/../includes/dash-head.php';
 $ico_tones = ['', 'green', 'amber', 'violet', 'pink', 'teal'];
 ?>
 </head>
@@ -235,7 +235,7 @@ $dash_role  = 'client';
 $dash_page  = 'book';
 $page_heading = 'Book a Service';
 $user_name  = $_SESSION['user_name'];
-include '../includes/dash-sidebar.php';
+include __DIR__ . '/../includes/dash-sidebar.php';
 ?>
 
 <div class="bs-page">
@@ -618,4 +618,4 @@ document.getElementById('wizForm').addEventListener('submit',function(){
   if(btn){btn.classList.add('is-loading');document.getElementById('btnTxt').textContent='Submitting...';}
 });
 </script>
-<?php include '../includes/dash-end.php'; ?>
+<?php include __DIR__ . '/../includes/dash-end.php'; ?>
