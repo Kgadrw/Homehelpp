@@ -74,22 +74,42 @@ if ($conn) {
     ");
     $db_services = $svc_res ? $svc_res->fetch_all(MYSQLI_ASSOC) : [];
 
+    // Avoid ANY_VALUE/GROUP BY — fails on some MariaDB/sql_mode setups and returns no rows.
     $fw_res = $conn->query("
         SELECT u.id, u.name, u.created_at, u.photo, u.profile_photo,
-               ANY_VALUE(s.name) AS service_name,
-               ANY_VALUE(ja.full_name) AS full_name, ANY_VALUE(ja.age) AS age,
-               ANY_VALUE(ja.location) AS location, ANY_VALUE(ja.district) AS district,
-               ANY_VALUE(ja.experience) AS experience, ANY_VALUE(ja.bio) AS bio,
-               ANY_VALUE(ja.availability) AS availability, ANY_VALUE(ja.expected_pay) AS expected_pay,
-               ANY_VALUE(ja.languages) AS languages, ANY_VALUE(ja.status) AS app_status
+               s.name AS service_name,
+               ja.full_name, ja.age, ja.location, ja.district,
+               ja.experience, ja.bio, ja.availability, ja.expected_pay,
+               ja.languages, ja.status AS app_status
         FROM users u
-        LEFT JOIN job_applications ja ON ja.provider_id = u.id AND ja.status = 'approved'
+        LEFT JOIN job_applications ja
+          ON ja.id = (
+            SELECT ja2.id
+            FROM job_applications ja2
+            WHERE ja2.provider_id = u.id AND ja2.status = 'approved'
+            ORDER BY ja2.created_at DESC, ja2.id DESC
+            LIMIT 1
+          )
         LEFT JOIN services s ON s.id = ja.service_id
         WHERE u.role = 'provider' AND u.status = 'active'
-        GROUP BY u.id, u.name, u.created_at, u.photo, u.profile_photo
         ORDER BY u.created_at DESC
-        LIMIT 4
+        LIMIT 8
     ");
+    if (!$fw_res) {
+        error_log('homepage featured workers query failed: ' . $conn->error);
+        // Fallback: active providers even without an approved application row
+        $fw_res = $conn->query("
+            SELECT u.id, u.name, u.created_at, u.photo, u.profile_photo,
+                   NULL AS service_name, NULL AS full_name, NULL AS age,
+                   NULL AS location, NULL AS district, NULL AS experience,
+                   NULL AS bio, NULL AS availability, NULL AS expected_pay,
+                   NULL AS languages, NULL AS app_status
+            FROM users u
+            WHERE u.role = 'provider' AND u.status = 'active'
+            ORDER BY u.created_at DESC
+            LIMIT 8
+        ");
+    }
     $featured_workers_raw = $fw_res ? $fw_res->fetch_all(MYSQLI_ASSOC) : [];
 }
 

@@ -65,18 +65,24 @@ $where_sql = implode(' AND ', $where);
 
 $sql = "
     SELECT u.id, u.name, u.created_at, u.photo, u.profile_photo,
-           ANY_VALUE(s.name) AS service_name, ANY_VALUE(s.icon) AS service_icon,
-           ANY_VALUE(ja.status) AS app_status, ANY_VALUE(ja.full_name) AS full_name,
-           ANY_VALUE(ja.age) AS age, ANY_VALUE(ja.location) AS location,
-           ANY_VALUE(ja.district) AS district, ANY_VALUE(ja.experience) AS experience,
-           ANY_VALUE(ja.bio) AS bio, ANY_VALUE(ja.availability) AS availability,
-           ANY_VALUE(ja.expected_pay) AS expected_pay, ANY_VALUE(ja.languages) AS languages,
-           ANY_VALUE(ja.created_at) AS applied_at
+           s.name AS service_name, s.icon AS service_icon,
+           ja.status AS app_status, ja.full_name AS full_name,
+           ja.age AS age, ja.location AS location,
+           ja.district AS district, ja.experience AS experience,
+           ja.bio AS bio, ja.availability AS availability,
+           ja.expected_pay AS expected_pay, ja.languages AS languages,
+           ja.created_at AS applied_at
     FROM users u
-    LEFT JOIN job_applications ja ON ja.provider_id = u.id AND ja.status = 'approved'
+    LEFT JOIN job_applications ja
+      ON ja.id = (
+        SELECT ja2.id
+        FROM job_applications ja2
+        WHERE ja2.provider_id = u.id AND ja2.status = 'approved'
+        ORDER BY ja2.created_at DESC, ja2.id DESC
+        LIMIT 1
+      )
     LEFT JOIN services s ON s.id = ja.service_id
     WHERE $where_sql
-    GROUP BY u.id, u.name, u.created_at, u.photo, u.profile_photo
     ORDER BY u.created_at DESC
 ";
 
