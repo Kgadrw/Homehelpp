@@ -11,9 +11,20 @@ if (!empty($GLOBALS['__hh_book_modal_included'])) {
 }
 $GLOBALS['__hh_book_modal_included'] = true;
 
-$hh_book_services = $conn->query("
-    SELECT id, name FROM services WHERE status='active' ORDER BY sort_order ASC, id ASC
-")->fetch_all(MYSQLI_ASSOC);
+$hh_book_services = [];
+if ($conn) {
+    $svc_res = @$conn->query("
+        SELECT id, name FROM services WHERE status='active' ORDER BY sort_order ASC, id ASC
+    ");
+    $hh_book_services = $svc_res ? $svc_res->fetch_all(MYSQLI_ASSOC) : [];
+}
+if (!$hh_book_services) {
+    $hh_book_services = [
+        ['id' => 6, 'name' => 'Cleaning'],
+        ['id' => 7, 'name' => 'Housekeeping'],
+        ['id' => 9, 'name' => 'Chefs'],
+    ];
+}
 
 $hh_book_icons = [
     6 => 'sparkles', 7 => 'house', 9 => 'chef-hat',
@@ -27,6 +38,18 @@ function hh_book_icon($sv) {
     if (str_contains($n, 'nanny') || str_contains($n, 'baby')) return 'baby';
     if (str_contains($n, 'care')) return 'heart-pulse';
     return 'house';
+}
+function hh_book_label($sv): string {
+    $n = trim((string)($sv['name'] ?? ''));
+    $map = [
+        'home cleaning' => 'Cleaning',
+        'home chef' => 'Chefs',
+        'home chefs' => 'Chefs',
+        'cook' => 'Chefs',
+        'cooks' => 'Chefs',
+    ];
+    $key = strtolower($n);
+    return $map[$key] ?? $n;
 }
 
 $hh_book_csrf  = function_exists('generateCSRFToken') ? generateCSRFToken() : '';
@@ -46,14 +69,15 @@ $hh_book_name  = $hh_book_logged ? ($_SESSION['user_name'] ?? '') : '';
     <a href="<?= htmlspecialchars(BASE_URL) ?>/" class="hh-book-brand" aria-label="Home Help">
       <img src="<?= htmlspecialchars($hh_book_logo) ?>" alt="Home Help"/>
     </a>
-    <h2 id="hhBookTitle">Book help</h2>
-    <p class="hh-book-sub">Tell us what you need. We’ll match you. <?php if (!$hh_book_logged): ?>Have an account? <a href="<?= htmlspecialchars($hh_book_login) ?>" data-open-login>Sign in</a><?php else: ?>Signed in as <?= htmlspecialchars($hh_book_name) ?><?php endif; ?></p>
-
-    <div class="hh-book-steps" aria-hidden="true">
-      <span class="on" data-hh-step-bar="1"></span>
-      <span data-hh-step-bar="2"></span>
-      <span data-hh-step-bar="3"></span>
-    </div>
+    <header class="hh-book-head">
+      <h2 id="hhBookTitle">Book help</h2>
+      <p class="hh-book-sub">Tell us what you need. We’ll match you.<?php if (!$hh_book_logged): ?> Have an account? <a href="<?= htmlspecialchars($hh_book_login) ?>" data-open-login>Sign in</a><?php else: ?> Signed in as <?= htmlspecialchars($hh_book_name) ?><?php endif; ?></p>
+      <div class="hh-book-steps" aria-hidden="true">
+        <span class="on" data-hh-step-bar="1"></span>
+        <span data-hh-step-bar="2"></span>
+        <span data-hh-step-bar="3"></span>
+      </div>
+    </header>
 
     <div class="hh-book-alert" id="hhBookAlert" role="alert"><span id="hhBookAlertText"></span></div>
 
@@ -69,7 +93,7 @@ $hh_book_name  = $hh_book_logged ? ($_SESSION['user_name'] ?? '') : '';
             <input type="checkbox" name="service_ids[]" value="<?= (int)$sv['id'] ?>" data-hh-svc="<?= (int)$sv['id'] ?>"/>
             <div class="box">
               <i data-lucide="<?= htmlspecialchars(hh_book_icon($sv)) ?>"></i>
-              <span><?= htmlspecialchars($sv['name']) ?></span>
+              <span><?= htmlspecialchars(hh_book_label($sv)) ?></span>
             </div>
           </label>
           <?php endforeach; ?>

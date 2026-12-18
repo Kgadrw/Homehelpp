@@ -11,4 +11,4 @@ if (!empty($GLOBALS['__hh_modal_assets_included'])) {
 $GLOBALS['__hh_modal_assets_included'] = true;
 $hh_modal_css = rtrim(BASE_URL, '/') . '/assets/css/hh-modals.css';
 ?>
-<link rel="stylesheet" href="<?= htmlspecialchars($hh_modal_css) ?>?v=10"/>
+<link rel="stylesheet" href="<?= htmlspecialchars($hh_modal_css) ?>?v=11"/>
