@@ -513,12 +513,41 @@ function logNotification($user_id, $type, $message) {
  */
 function unreadNotifCount() {
     global $conn;
-    if (!isLoggedIn()) return 0;
-    $id   = $_SESSION['user_id'];
-    $stmt = $conn->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0");
+    if (!isLoggedIn() || !$conn) return 0;
+    $id   = (int)($_SESSION['user_id'] ?? 0);
+    if ($id <= 0) return 0;
+    $stmt = @$conn->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0");
+    if (!$stmt) return 0;
     $stmt->bind_param('i', $id);
-    $stmt->execute();
-    return (int)$stmt->get_result()->fetch_row()[0];
+    if (!$stmt->execute()) return 0;
+    $res = $stmt->get_result();
+    if (!$res) return 0;
+    $row = $res->fetch_row();
+    return (int)($row[0] ?? 0);
+}
+
+/**
+ * Ensure contact_messages has chat columns (direction, admin_id).
+ * Safe to call repeatedly; no-ops when columns already exist.
+ */
+function hh_ensure_contact_chat_schema($conn): void {
+    static $done = false;
+    if ($done || !$conn) return;
+    $done = true;
+    $cols = [];
+    $res = @$conn->query('SHOW COLUMNS FROM contact_messages');
+    if ($res) {
+        while ($row = $res->fetch_assoc()) {
+            $cols[strtolower((string)$row['Field'])] = true;
+        }
+    }
+    if (!$cols) return;
+    if (empty($cols['direction'])) {
+        @$conn->query("ALTER TABLE contact_messages ADD COLUMN direction ENUM('in','out') NOT NULL DEFAULT 'in' AFTER message");
+    }
+    if (empty($cols['admin_id'])) {
+        @$conn->query("ALTER TABLE contact_messages ADD COLUMN admin_id INT NULL DEFAULT NULL AFTER direction");
+    }
 }
 
 /**

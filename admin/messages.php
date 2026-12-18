@@ -7,25 +7,7 @@ requireRole('admin');
 $admin_name = $_SESSION['user_name'];
 $admin_id   = (int)($_SESSION['user_id'] ?? 0);
 
-// Ensure contact_messages supports outbound chat replies
-function hh_ensure_contact_chat_schema(mysqli $conn): void {
-    static $done = false;
-    if ($done) return;
-    $done = true;
-    $cols = [];
-    $res = $conn->query("SHOW COLUMNS FROM contact_messages");
-    if ($res) {
-        while ($row = $res->fetch_assoc()) $cols[strtolower($row['Field'])] = true;
-    }
-    if (empty($cols['direction'])) {
-        @$conn->query("ALTER TABLE contact_messages ADD COLUMN direction ENUM('in','out') NOT NULL DEFAULT 'in' AFTER message");
-    }
-    if (empty($cols['admin_id'])) {
-        @$conn->query("ALTER TABLE contact_messages ADD COLUMN admin_id INT NULL DEFAULT NULL AFTER direction");
-    }
-}
-
-if ($conn instanceof mysqli) {
+if ($conn) {
     hh_ensure_contact_chat_schema($conn);
 }
 

@@ -54,11 +54,14 @@ if ($dash_role === 'client') {
     $topbar_action_icon  = 'plus';
   }
 } elseif ($dash_role === 'admin') {
-  if (!isset($badge_messages) && isset($conn) && $conn instanceof mysqli) {
+  if (!isset($badge_messages) && !empty($conn)) {
     $tc = @$conn->query("SHOW TABLES LIKE 'contact_messages'");
     if ($tc && $tc->num_rows > 0) {
       $ur = @$conn->query("SELECT COUNT(*) FROM contact_messages WHERE is_read=0 AND (direction='in' OR direction IS NULL OR direction='')");
-      $badge_messages = $ur ? (int)$ur->fetch_row()[0] : 0;
+      if (!$ur) {
+        $ur = @$conn->query("SELECT COUNT(*) FROM contact_messages WHERE is_read=0");
+      }
+      $badge_messages = ($ur && ($row = $ur->fetch_row())) ? (int)$row[0] : 0;
     } else {
       $badge_messages = 0;
     }

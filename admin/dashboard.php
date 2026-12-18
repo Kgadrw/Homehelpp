@@ -4,52 +4,71 @@ require_once __DIR__ . '/../config/config.php';
 
 requireRole('admin');
 
-$admin_name = $_SESSION['user_name'];
+if (!$conn) {
+    http_response_code(500);
+    exit('Database unavailable.');
+}
+
+$admin_name = $_SESSION['user_name'] ?? 'Admin';
+hh_ensure_contact_chat_schema($conn);
+
+$hh_count = static function ($conn, string $sql): int {
+    $res = @$conn->query($sql);
+    if (!$res) return 0;
+    $row = $res->fetch_row();
+    return (int)($row[0] ?? 0);
+};
+$hh_rows = static function ($conn, string $sql): array {
+    $res = @$conn->query($sql);
+    if (!$res) return [];
+    return $res->fetch_all(MYSQLI_ASSOC) ?: [];
+};
 
 // ── STATS ─────────────────────────────────────────────────────
-$stmt = $conn->prepare("SELECT role, COUNT(*) as cnt FROM users GROUP BY role");
-$stmt->execute();
-$roles_raw = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $role_counts = [];
-foreach ($roles_raw as $r) $role_counts[$r['role']] = $r['cnt'];
+$stmt = @$conn->prepare('SELECT role, COUNT(*) as cnt FROM users GROUP BY role');
+if ($stmt && $stmt->execute()) {
+    $res = $stmt->get_result();
+    $roles_raw = $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
+    foreach ($roles_raw as $r) $role_counts[$r['role']] = $r['cnt'];
+}
 
 $stats['total_clients']   = $role_counts['client']   ?? 0;
 $stats['total_providers'] = $role_counts['provider']  ?? 0;
 $stats['total_agents']    = $role_counts['agent']     ?? 0;
 $stats['total_users']     = array_sum($role_counts);
 
-$stmt = $conn->query("SELECT status, COUNT(*) as cnt FROM bookings GROUP BY status");
-$bookings_raw = $stmt->fetch_all(MYSQLI_ASSOC);
 $booking_counts = [];
-foreach ($bookings_raw as $b) $booking_counts[$b['status']] = $b['cnt'];
+foreach ($hh_rows($conn, 'SELECT status, COUNT(*) as cnt FROM bookings GROUP BY status') as $b) {
+    $booking_counts[$b['status']] = $b['cnt'];
+}
 
 $stats['total_bookings']       = array_sum($booking_counts);
 $stats['pending_bookings']     = $booking_counts['pending']      ?? 0;
 $stats['under_review_bookings']= $booking_counts['under_review'] ?? 0;
 $stats['completed_bookings']   = $booking_counts['completed']    ?? 0;
 
-$stmt = $conn->query("SELECT COUNT(*) FROM services WHERE status = 'active'");
-$stats['active_services'] = $stmt->fetch_row()[0];
-
-$stmt = $conn->query("SELECT COUNT(*) FROM users WHERE MONTH(created_at)=MONTH(NOW()) AND YEAR(created_at)=YEAR(NOW())");
-$stats['new_users_month'] = $stmt->fetch_row()[0];
-
-$stmt = $conn->query("SELECT COUNT(*) FROM bookings WHERE MONTH(created_at)=MONTH(NOW()) AND YEAR(created_at)=YEAR(NOW())");
-$stats['new_bookings_month'] = $stmt->fetch_row()[0];
-
-$stmt = $conn->query("SELECT COUNT(*) FROM job_applications WHERE status='pending'");
-$stats['pending_applications'] = $stmt->fetch_row()[0];
+$stats['active_services'] = $hh_count($conn, "SELECT COUNT(*) FROM services WHERE status = 'active'");
+$stats['new_users_month'] = $hh_count($conn, 'SELECT COUNT(*) FROM users WHERE MONTH(created_at)=MONTH(NOW()) AND YEAR(created_at)=YEAR(NOW())');
+$stats['new_bookings_month'] = $hh_count($conn, 'SELECT COUNT(*) FROM bookings WHERE MONTH(created_at)=MONTH(NOW()) AND YEAR(created_at)=YEAR(NOW())');
+$stats['pending_applications'] = $hh_count($conn, "SELECT COUNT(*) FROM job_applications WHERE status='pending'");
 
 // ── CONTACT MESSAGES (count only) ────────────────────────────
 $stats['unread_messages'] = 0;
-$table_check = $conn->query("SHOW TABLES LIKE 'contact_messages'");
+$table_check = @$conn->query("SHOW TABLES LIKE 'contact_messages'");
 if ($table_check && $table_check->num_rows > 0) {
-    $stmt = $conn->query("SELECT COUNT(*) FROM contact_messages WHERE is_read=0 AND (direction='in' OR direction IS NULL OR direction='')");
-    $stats['unread_messages'] = (int)$stmt->fetch_row()[0];
+    $msgRes = @$conn->query("SELECT COUNT(*) FROM contact_messages WHERE is_read=0 AND (direction='in' OR direction IS NULL OR direction='')");
+    if (!$msgRes) {
+        $msgRes = @$conn->query('SELECT COUNT(*) FROM contact_messages WHERE is_read=0');
+    }
+    if ($msgRes) {
+        $row = $msgRes->fetch_row();
+        $stats['unread_messages'] = (int)($row[0] ?? 0);
+    }
 }
 
 // ── RECENT BOOKINGS ───────────────────────────────────────────
-$stmt = $conn->query("
+$recent_bookings = $hh_rows($conn, "
     SELECT b.id, b.status, b.created_at, b.start_date, b.location,
            s.name AS service_name, s.icon AS service_icon,
            u.name AS client_name, a.name AS agent_name
@@ -59,12 +78,10 @@ $stmt = $conn->query("
     LEFT JOIN users a ON b.agent_id = a.id
     ORDER BY b.created_at DESC LIMIT 8
 ");
-$recent_bookings = $stmt->fetch_all(MYSQLI_ASSOC);
 
-$stmt = $conn->query("SELECT id, name, email, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 6");
-$recent_users = $stmt->fetch_all(MYSQLI_ASSOC);
+$recent_users = $hh_rows($conn, 'SELECT id, name, email, role, status, created_at FROM users ORDER BY created_at DESC LIMIT 6');
 
-$stmt = $conn->query("
+$service_stats = $hh_rows($conn, "
     SELECT s.name, s.icon, COUNT(b.id) as cnt
     FROM services s
     LEFT JOIN bookings b ON b.service_id = s.id
@@ -72,7 +89,6 @@ $stmt = $conn->query("
     GROUP BY s.id, s.name, s.icon
     ORDER BY cnt DESC
 ");
-$service_stats = $stmt->fetch_all(MYSQLI_ASSOC);
 $max_service_cnt = max(array_column($service_stats, 'cnt') ?: [1]);
 
 $flash = flashGet();
