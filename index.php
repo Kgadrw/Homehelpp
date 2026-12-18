@@ -216,7 +216,7 @@ foreach ($featured_workers_raw as $w) {
   "serviceType": ["Home Cleaning Kigali","Housekeeping Services Kigali","Home Chef Kigali","Nanny Services Kigali","Caregiver Services Rwanda","Office Cleaning Rwanda","Maid Services Kigali","Domestic Workers Rwanda","Babysitter Kigali","Live-in Maid Rwanda"]
 }
 </script>
-<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/homepage.css?v=62"/>
+<link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/homepage.css?v=64"/>
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/heatwave.css"/>
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/flex-carousel.css"/>
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/glass-select.css"/>

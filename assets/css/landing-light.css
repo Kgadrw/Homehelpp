@@ -228,10 +228,10 @@ a{color:inherit;text-decoration:none}
   opacity:.72 !important;
 }
 
-/* ── Nav — match floating white pill from site-nav ── */
+/* ── Nav — solid floating bar (readable on white hero) ── */
 .navbar,.navbar.scrolled{
   background:#ffffff !important;
-  border:0 !important;
+  border:1px solid rgba(0,0,0,.1) !important;
   top:14px !important;left:50% !important;right:auto !important;
   width:min(calc(100% - 28px),1120px) !important;
   max-width:min(calc(100% - 28px),1120px) !important;
@@ -242,6 +242,7 @@ a{color:inherit;text-decoration:none}
   backdrop-filter:none !important;
   -webkit-backdrop-filter:none !important;
   opacity:1 !important;
+  isolation:isolate !important;
 }
 .navbar .container,
 .navbar.scrolled .container{

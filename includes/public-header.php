@@ -14,9 +14,9 @@ $is = function (string $key) use ($nav_active): string {
 if (empty($GLOBALS['__hh_public_glass_shell'])) {
   $GLOBALS['__hh_public_glass_shell'] = true;
 }
-echo '<link rel="stylesheet" href="' . htmlspecialchars($base) . '/assets/css/site-nav.css"/>';
+echo '<link rel="stylesheet" href="' . htmlspecialchars($base) . '/assets/css/site-nav.css?v=3"/>';
 if (empty($GLOBALS['__hh_skip_landing_light'])) {
-  echo '<link rel="stylesheet" href="' . htmlspecialchars($base) . '/assets/css/landing-light.css"/>';
+  echo '<link rel="stylesheet" href="' . htmlspecialchars($base) . '/assets/css/landing-light.css?v=3"/>';
 }
 ?>
 <nav class="navbar" id="navbar">

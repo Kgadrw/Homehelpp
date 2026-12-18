@@ -1,12 +1,14 @@
-/* Shared site header — floating rounded white bar */
+/* Shared site header — solid floating bar (readable on white hero) */
 .navbar,.navbar.scrolled{
   position:fixed;top:14px;left:50%;right:auto;z-index:1000;padding:10px 18px;
   width:min(calc(100% - 28px),1120px);max-width:min(calc(100% - 28px),1120px);
   transform:translateX(-50%);border-radius:980px;
-  background:#ffffff !important;border:0 !important;border-bottom:0 !important;
-  box-shadow:none !important;outline:none;
+  background:#ffffff !important;
+  border:1px solid rgba(0,0,0,.1) !important;
+  box-shadow:none !important;
+  outline:none;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
-  opacity:1 !important;transition:none;
+  opacity:1 !important;isolation:isolate;transition:none;
 }
 .navbar .container,
 .navbar.scrolled .container{
