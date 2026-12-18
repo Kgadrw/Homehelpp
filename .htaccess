@@ -8,9 +8,9 @@ DirectoryIndex index.php
 RewriteEngine On
 RewriteBase /
 
-# Real files and folders (css, images, uploads)
-RewriteCond %{REQUEST_FILENAME} -f [OR]
-RewriteCond %{REQUEST_FILENAME} -d
+# Serve real files as-is. Do NOT skip directories — /admin and /agent are
+# folders, and skipping them caused production 404s for dashboards.
+RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
 RewriteRule ^find-worker/?$ find-worker.php [L,QSA]
